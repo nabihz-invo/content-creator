@@ -31,7 +31,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { api, DISCARD_CATEGORIES, type DiscardCategory, saveBlob } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
-import { useImportedMedia, useSignedUrls } from "@/lib/queries";
+import { isThumbUrl, useImportedMedia, useSignedUrls, useThumbUrls } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 import { useWorkspace } from "@/lib/workspace";
 import type { ContentProject, ImportedMediaRow } from "@/types/db";
@@ -58,7 +58,12 @@ export function FinishedMedia({ project }: { project: ContentProject }) {
   const [toDelete, setToDelete] = useState<ImportedMediaRow | null>(null);
   // The files open in the viewer: the stored files of one language version.
   const [viewing, setViewing] = useState<{ files: ImportedMediaRow[]; index: number } | null>(null);
+  // The tile shows the thumbnail (P5-T28); the viewer loads the original.
   const urls = useSignedUrls(
+    media.filter((m) => m.storage_path).map((m) => m.storage_path!),
+    "media",
+  );
+  const thumbs = useThumbUrls(
     media.filter((m) => m.storage_path).map((m) => m.storage_path!),
     "media",
   );
@@ -116,7 +121,7 @@ export function FinishedMedia({ project }: { project: ContentProject }) {
   // HTML posts (P5-T25) are rendered locally from the approved pages: nothing to download or free.
   const htmlPost = media.some(isHtml);
   const canDownload = approved && !htmlPost && media.some((m) => m.storage_path);
-  const src = f.storage_path ? urls.data?.[f.storage_path] : undefined;
+  const src = f.storage_path ? thumbs.data?.[f.storage_path] : undefined;
   const url = live(lang);
   const canFree = !htmlPost && stored.length > 0 && (!!url || (approved && downloaded(lang)));
   const caption = lang ? captions?.[lang] : captions?.default;
@@ -178,14 +183,18 @@ export function FinishedMedia({ project }: { project: ContentProject }) {
                   <img src={src} alt={f.file_name} className="size-full object-cover" />
                 ) : f.mime_type.startsWith("video/") ? (
                   <>
-                    <video
-                      key={src}
-                      src={`${src}#t=0.5`}
-                      muted
-                      playsInline
-                      preload="metadata"
-                      className="size-full object-cover"
-                    />
+                    {src && isThumbUrl(src) ? (
+                      <img src={src} alt={f.file_name} className="size-full object-cover" />
+                    ) : (
+                      <video
+                        key={src}
+                        src={`${src}#t=0.5`}
+                        muted
+                        playsInline
+                        preload="metadata"
+                        className="size-full object-cover"
+                      />
+                    )}
                     <span className="absolute inset-0 flex items-center justify-center">
                       <span className="rounded-full bg-black/55 p-3 text-white">
                         <Play className="size-5 fill-current" />

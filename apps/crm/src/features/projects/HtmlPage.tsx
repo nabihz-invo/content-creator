@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { FileText } from "lucide-react";
 import { useMemo } from "react";
 import { useI18n } from "@/lib/i18n";
-import { useSignedUrls } from "@/lib/queries";
+import { useSignedUrls, useThumbUrls } from "@/lib/queries";
 import { supabase } from "@/lib/supabase";
 import type { ImportedMediaRow } from "@/types/db";
 import { SandboxedPreview } from "./creative/SandboxedPreview";
@@ -17,11 +17,14 @@ export const isHtml = (m: Pick<ImportedMediaRow, "kind" | "mime_type">) =>
  * One HTML page of a post, ready to show: the stored page with its asset tokens swapped for signed
  * URLs (the brand-assets files are readable by the brand's members). The page text is cached; the
  * signed URLs last an hour and are refreshed with the query.
+ * `small`: a card or tile, so pictures use their thumbnails (P5-T28); the viewer loads originals.
  */
-export function useHtmlPage(row: ImportedMediaRow | undefined, enabled = true) {
+export function useHtmlPage(row: ImportedMediaRow | undefined, enabled = true, small = false) {
   const path = row?.storage_path ?? undefined;
   const assets = row?.metadata.assets ?? [];
-  const urls = useSignedUrls(enabled && path ? assets : [], "brand-assets");
+  const full = useSignedUrls(enabled && path && !small ? assets : [], "brand-assets");
+  const thumbs = useThumbUrls(enabled && path && small ? assets : [], "brand-assets");
+  const urls = small ? thumbs : full;
   const page = useQuery({
     queryKey: ["html-page", path],
     enabled: enabled && !!path,
@@ -58,7 +61,7 @@ export function HtmlPage({
   interactive?: boolean;
 }) {
   const { t } = useI18n();
-  const { srcDoc, error } = useHtmlPage(row, load);
+  const { srcDoc, error } = useHtmlPage(row, load, !interactive);
   if (error)
     return (
       <span className="flex flex-col items-center gap-1 p-2 text-center text-xs text-muted-foreground">

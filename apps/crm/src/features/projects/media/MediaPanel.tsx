@@ -36,6 +36,7 @@ import {
   useApprovals,
   useRenderJobs,
   useSignedUrls,
+  useThumbUrls,
   WORKING_STATUSES,
 } from "@/lib/queries";
 import { supabase } from "@/lib/supabase";
@@ -87,6 +88,10 @@ export function MediaPanel({ project }: { project: ContentProject }) {
       (a) => a.asset_type === "png" || a.asset_type === "carousel_slide",
     ) ?? [];
   const urls = useSignedUrls(
+    files.map((f) => f.storage_path),
+    "media",
+  );
+  const thumbs = useThumbUrls(
     files.map((f) => f.storage_path),
     "media",
   );
@@ -314,9 +319,9 @@ export function MediaPanel({ project }: { project: ContentProject }) {
                           : "border-transparent hover:border-primary/40",
                       )}
                     >
-                      {urls.data?.[f.storage_path] ? (
+                      {thumbs.data?.[f.storage_path] ? (
                         <img
-                          src={urls.data[f.storage_path]}
+                          src={thumbs.data[f.storage_path]}
                           alt=""
                           className="h-24 w-auto"
                           loading="lazy"

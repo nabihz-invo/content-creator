@@ -600,6 +600,41 @@ export function useSignedUrls(
   });
 }
 
+/** A stored image's or video's small WebP copy (P5-T28): same bucket, same folder. */
+export const thumbPath = (path: string) => `${path}.thumb.webp`;
+/** Whether a signed URL from useThumbUrls is the thumbnail (an image, even for a video). */
+export const isThumbUrl = (url: string) => url.split("?")[0]!.endsWith(".thumb.webp");
+
+/**
+ * Signed URLs for grids and strips (P5-T28): the small thumbnail of each path, or the original
+ * when it has none (small files, or not made yet). Keyed by the original path, like
+ * useSignedUrls. Use useSignedUrls for viewers and downloads, which need the original.
+ */
+export function useThumbUrls(paths: string[], bucket: "previews" | "media" | "brand-assets") {
+  return useQuery({
+    queryKey: ["thumbs", bucket, paths],
+    enabled: paths.length > 0,
+    staleTime: 50 * 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.storage
+        .from(bucket)
+        .createSignedUrls([...paths.map(thumbPath), ...paths], 3600);
+      if (error) throw error;
+      const url = new Map(
+        (data ?? []).flatMap((d) =>
+          d.path && d.signedUrl ? [[d.path, d.signedUrl] as const] : [],
+        ),
+      );
+      return Object.fromEntries(
+        paths.flatMap((p) => {
+          const u = url.get(thumbPath(p)) ?? url.get(p);
+          return u ? [[p, u] as const] : [];
+        }),
+      ) as Record<string, string>;
+    },
+  });
+}
+
 export interface StudioRow {
   id: string;
   title: string;

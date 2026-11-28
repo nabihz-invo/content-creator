@@ -37,7 +37,7 @@ import {
   useCardHtml,
   useCardImages,
   useProjects,
-  useSignedUrls,
+  useThumbUrls,
   useTags,
 } from "@/lib/queries";
 import { cn } from "@/lib/utils";
@@ -165,7 +165,7 @@ function IdeaList({ search }: { search: string }) {
   };
   const projects = useProjects(workspaceId, filters);
   const images = useCardImages((projects.data?.rows ?? []).map((p) => p.id));
-  const urls = useSignedUrls(Object.values(images.data ?? {}), "media");
+  const urls = useThumbUrls(Object.values(images.data ?? {}), "media");
   const htmlPages = useCardHtml((projects.data?.rows ?? []).map((p) => p.id));
   const brands = useBrands(workspaceId);
   const tags = useTags(workspaceId);

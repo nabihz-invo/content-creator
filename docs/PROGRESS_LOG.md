@@ -14,6 +14,15 @@ Template:
 
 ---
 
+## 2026-11-28 — P5-T28 Thumbnails for CRM grids — in progress
+- Agent/branch: local Claude Code (main, uncommitted)
+- Why: Supabase egress over the Free plan (5.95 GB, almost all storage downloads from the CRM grids loading originals); grace period ends 13 Dec 2026.
+- Changes: `scripts/thumbs/{lib,thumbs}.mjs`; thumbnail upload in `library.mjs`, `sync-kit.mjs`, `publish-html.mjs`, `finished-posts.mjs` (rollback removes it too); CRM `useThumbUrls`/`isThumbUrl` (`lib/queries.ts`), `lib/thumbs.ts` (browser uploads), Visual library, Media library, Inbox, MediaPanel, FinishedMedia, HtmlPage (cards use asset thumbnails), BrandDetailPage; migration `20261128100000` (deletions queue the thumbnail); pgTAP `26_thumbnails` (5), `14`/`15` counts adjusted.
+- Verification: on hosted in rolled-back transactions with the migration: `14`, `15`, `23`, `26` pass, nothing persisted; `19_visual_library` fails at line 29 with or without it (live row collides with its fixture, as before). CRM typecheck, ESLint, Prettier, vitest (25) pass. Backfill ran: 354 thumbnails (~4 MB) made, 47.6 MB downloaded (the rest read from local copies by checksum); a second dry run finds none missing.
+- Open: owner runs `db push`; push for the CRM (Vercel) and check the grids load `.thumb.webp` in the browser; watch daily egress. Next: cacheable URLs, free storage after publishing, fewer repeated downloads.
+
+---
+
 ## 2026-11-12 — P5-T27 Discard reasons from a list — in progress
 - Agent/branch: local Claude Code (main, uncommitted)
 - Why: owner: when deleting a post, a select box of reasons with the comment under it, to analyse the reasons later.

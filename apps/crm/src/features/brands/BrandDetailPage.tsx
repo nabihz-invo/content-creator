@@ -18,6 +18,7 @@ import { useI18n } from "@/lib/i18n";
 import type { MessageKey } from "@/lib/i18n/en";
 import { useBrand, useBrandAssets, useBrandHistory } from "@/lib/queries";
 import { supabase } from "@/lib/supabase";
+import { uploadThumb } from "@/lib/thumbs";
 import { useWorkspace } from "@/lib/workspace";
 import type { Brand, BrandAsset, BrandSettings } from "@/types/db";
 import { ListField } from "./list-field";
@@ -486,6 +487,7 @@ function BrandAssets({ brandId, readOnly }: { brandId: string; readOnly: boolean
         version,
       });
       if (error) throw error;
+      await uploadThumb("brand-assets", path, f);
     },
     onSuccess: () => {
       toast.success(t("brands.assets.uploaded"));

@@ -18,6 +18,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { basename, join, relative } from "node:path";
+import { putThumb } from "../thumbs/lib.mjs";
 import {
   CONTENT,
   PAGE_MIME,
@@ -90,6 +91,7 @@ async function resolverFor(brand) {
     const path = `${brand}/html-assets/${sum}/${name}`;
     if (!dry) {
       await upload("brand-assets", path, buf, mimeOf(rootPath));
+      await putThumb("brand-assets", path, buf);
       await api("/rest/v1/html_assets", {
         method: "POST",
         headers: { "content-type": "application/json", Prefer: "resolution=ignore-duplicates" },
@@ -155,6 +157,7 @@ async function reelItems(id, project, reel, existing) {
     const file = `${id}_${language.toUpperCase()}_preview.mp4`;
     const path = `${project.id}/imported/${language}/${sum.slice(0, 8)}-${file}`;
     await upload("media", path, buf, "video/mp4");
+    await putThumb("media", path, buf);
     stats.uploadedPages++;
     items.push({
       language,

@@ -25,6 +25,7 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, extname, join } from "node:path";
+import { putThumb, thumbPath } from "../thumbs/lib.mjs";
 
 const argv = process.argv.slice(2);
 const opt = (k, d) => {
@@ -147,7 +148,13 @@ function fileItem(path, language, kind, slideIndex, metadata = {}) {
     mime_type: MIME[ext],
     file_size: buf.length,
     checksum: createHash("sha256").update(buf).digest("hex"),
-    ...(ext === ".png" ? pngSize(buf) : ext === ".jpg" || ext === ".jpeg" ? jpegSize(buf) : ext === ".mp4" ? videoInfo(path) : {}),
+    ...(ext === ".png"
+      ? pngSize(buf)
+      : ext === ".jpg" || ext === ".jpeg"
+        ? jpegSize(buf)
+        : ext === ".mp4"
+          ? videoInfo(path)
+          : {}),
     metadata,
   };
 }
@@ -377,13 +384,15 @@ for (const id of [...ids].sort()) {
   try {
     for (const i of up) {
       i.storage_path = `${project.id}/imported/${i.language ?? "x"}/${i.checksum.slice(0, 8)}-${i.file_name}`;
+      const body = readFileSync(i.path);
       const r = await send(`${URL_}/storage/v1/object/media/${i.storage_path}`, {
         method: "POST",
         headers: { ...H, "content-type": i.mime_type, "x-upsert": "true" },
-        body: readFileSync(i.path),
+        body,
       });
       if (!r.ok) throw new Error(`upload ${i.storage_path}: ${r.status} ${await r.text()}`);
       uploaded.push(i.storage_path);
+      if (await putThumb("media", i.storage_path, body)) uploaded.push(thumbPath(i.storage_path));
     }
     // 3. Register every file (unchanged ones are no-ops in the database).
     const items = plan

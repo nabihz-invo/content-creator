@@ -73,7 +73,7 @@ select is((select count(*)::int from imported_media where project_id = :'p' and 
   and storage_path is null and live_url = 'https://www.instagram.com/p/en1'), 2, 'released rows point at the live post');
 select is((select count(*)::int from imported_media where project_id = :'p' and language = 'ar' and storage_path is not null), 2,
   'the Arabic files are still stored');
-select is((select count(*)::int from private.storage_deletions where path like :'p' || '/imported/en/%' and done_at is null), 3,
+select is((select count(*)::int from private.storage_deletions where path like :'p' || '/imported/en/%' and path not like '%.thumb.webp' and done_at is null), 3,
   'the released English files (and the replaced one) are queued for removal');
 
 -- Already live before import: recorded with the link only, nothing uploaded
@@ -92,7 +92,7 @@ select is((select count(*)::int from private.storage_deletions where path = :'ar
   'deleting a row queues its file for removal');
 
 -- The cleanup queue
-select is((select count(*)::int from claim_storage_deletions(100)), 4, 'the API claims every pending path');
+select is((select count(*)::int from claim_storage_deletions(100)), 8, 'the API claims every pending path (each image with its thumbnail)');
 select is(finish_storage_deletions((select array_agg(id) from private.storage_deletions where done_at is null)) ->> 'pending', '0',
   'and marks them done once removed');
 

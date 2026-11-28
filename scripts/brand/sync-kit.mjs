@@ -19,6 +19,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, extname, join, relative, sep } from "node:path";
+import { putThumb } from "../thumbs/lib.mjs";
 
 const argv = process.argv.slice(2);
 const mode = argv[0];
@@ -213,6 +214,7 @@ async function push() {
         body: buf,
       });
       if (!r.ok) throw new Error(`upload ${storagePath}: ${r.status} ${await r.text()}`);
+      await putThumb("brand-assets", storagePath, buf);
       await rest("brand_assets", {
         method: "POST",
         headers: { "content-type": "application/json", Prefer: "return=minimal" },

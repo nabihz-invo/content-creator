@@ -18,6 +18,7 @@
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, extname, join } from "node:path";
+import { putThumb } from "../thumbs/lib.mjs";
 
 const argv = process.argv.slice(2);
 const [cmd, ...pos] = argv.filter(
@@ -182,6 +183,7 @@ if (cmd === "list") {
       p_checksum: createHash("sha256").update(buf).digest("hex"),
     }),
   });
+  await putThumb("brand-assets", storagePath, buf);
   console.log(`${e.code}: ${variant} → /assets/${path}`);
 } else if (cmd === "status" && pos[0] && pos[1]) {
   const rows = await rest(`library_items?brand_id=eq.${brand}&code=eq.${pos[0].toUpperCase()}`, {

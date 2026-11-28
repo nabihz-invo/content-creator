@@ -30,8 +30,10 @@ import {
   useBrands,
   useLibrary,
   useSignedUrls,
+  useThumbUrls,
 } from "@/lib/queries";
 import { supabase } from "@/lib/supabase";
+import { uploadThumb } from "@/lib/thumbs";
 import { cn } from "@/lib/utils";
 import { useWorkspace } from "@/lib/workspace";
 
@@ -120,7 +122,7 @@ export function VisualLibraryPage() {
     const f = e.files.find((x) => x.metadata.variant !== "raw" && isImage(x)) ?? e.files[0];
     return f ? [f.storage_path] : [];
   });
-  const urls = useSignedUrls(thumbs, "brand-assets");
+  const urls = useThumbUrls(thumbs, "brand-assets");
   const open = all.find((e) => e.id === openId) ?? null;
 
   return (
@@ -320,7 +322,12 @@ function EntryDialog({
   const { t, dir } = useI18n();
   const { can } = useWorkspace();
   const qc = useQueryClient();
+  // The strip shows thumbnails; the originals are signed for the viewer and only load there.
   const urls = useSignedUrls(
+    e.files.map((f) => f.storage_path),
+    "brand-assets",
+  );
+  const thumbs = useThumbUrls(
     e.files.map((f) => f.storage_path),
     "brand-assets",
   );
@@ -365,6 +372,7 @@ function EntryDialog({
         p_checksum: checksum,
       });
       if (error) throw error;
+      await uploadThumb("brand-assets", storagePath, f);
     },
     onSuccess: () => {
       toast.success(t("visuals.uploaded"));
@@ -424,7 +432,7 @@ function EntryDialog({
         {e.files.length ? (
           <div className="flex gap-2 overflow-x-auto pb-1">
             {e.files.map((f) => {
-              const src = urls.data?.[f.storage_path];
+              const src = thumbs.data?.[f.storage_path];
               const i = images.indexOf(f);
               return (
                 <figure key={f.id} className="group relative w-44 shrink-0">

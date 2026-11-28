@@ -54,7 +54,7 @@ select is((select count(*)::int from imported_media where project_id = :'p' and 
   'freed rows are marked as kept locally until the link is added');
 select is((select count(*)::int from imported_media where project_id = :'p' and language = 'ar' and storage_path is not null), 2,
   'the Arabic version is still stored');
-select is((select count(*)::int from private.storage_deletions where path like :'p' || '/imported/en/%' and done_at is null), 2,
+select is((select count(*)::int from private.storage_deletions where path like :'p' || '/imported/en/%' and path not like '%.thumb.webp' and done_at is null), 2,
   'the English files are queued for removal');
 select mark_imported_published(:'admin', :'p', 'https://www.instagram.com/p/edu01-en', null, 'en');
 select is((select count(*)::int from imported_media where project_id = :'p' and language = 'en' and live_url = 'https://www.instagram.com/p/edu01-en'), 2,
@@ -70,7 +70,7 @@ select throws_ok(format($$select discard_imported_post(%L, %L, 'off brand')$$, :
   'reviewers cannot discard');
 select is(discard_imported_post(:'admin', :'d', 'Off brand, will be redone in the studio') ->> 'files', '2', 'every file is removed');
 select is((select status from content_projects where id = :'d'), 'cancelled'::project_status, 'the project is cancelled');
-select is((select count(*)::int from private.storage_deletions where path like :'d' || '/%' and done_at is null), 2,
+select is((select count(*)::int from private.storage_deletions where path like :'d' || '/%' and path not like '%.thumb.webp' and done_at is null), 2,
   'and all its stored files are queued for removal');
 select throws_ok(format($$select mark_imported_published(%L, %L, 'https://instagram.com/p/x')$$, :'admin', :'d'), 'P0001', null,
   'a discarded post cannot be published');

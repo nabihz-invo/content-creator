@@ -11,7 +11,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { formatBytes, formatRelative, textDir } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import type { MessageKey } from "@/lib/i18n/en";
-import { type MediaFilters, useMediaLibrary, useSignedUrls } from "@/lib/queries";
+import { type MediaFilters, useMediaLibrary, useThumbUrls } from "@/lib/queries";
 import { supabase } from "@/lib/supabase";
 import { useWorkspace } from "@/lib/workspace";
 
@@ -29,7 +29,7 @@ export function MediaLibraryPage() {
   const [filters, setFilters] = useState<MediaFilters>({ type: "all", status: "all", search: "" });
   const media = useMediaLibrary(workspaceId, filters);
   const rows = media.data ?? [];
-  const urls = useSignedUrls(
+  const urls = useThumbUrls(
     rows.map((r) => r.storage_path),
     "media",
   );
