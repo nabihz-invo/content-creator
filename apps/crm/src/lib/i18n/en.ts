@@ -1030,6 +1030,10 @@ export const en = {
   "admin.audit.empty": "Nothing recorded yet.",
   "admin.audit.more": "Show older",
   "admin.audit.what": "What",
+  "admin.storage.title": "File storage (R2)",
+  "admin.storage.line": "{used} of {cap} used",
+  "admin.storage.warn": "Over 7 GB: free space (delivered files are removed after 90 days) or upgrade R2 before uploads stop at 9 GB.",
+  "admin.storage.company": "{size} · {n} files",
   "admin.uploads.title": "Upload queue",
   "admin.uploads.later": "Images and audio waiting for you to upload will show here once file storage on R2 is live (P8-T04, P8-T18).",
 } as const;

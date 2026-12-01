@@ -1,4 +1,4 @@
-import { Building2, Plus, Upload } from "lucide-react";
+import { Building2, HardDrive, Plus, Upload } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
@@ -16,8 +16,9 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { formatBytes } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
-import { adminRpc, useAdminAction, useCompanyCards } from "./admin-api";
+import { adminRpc, useAdminAction, useCompanyCards, useStorageUsage } from "./admin-api";
 import { AdminOnly, formatDate, StateBadge, UsageBars } from "./parts";
 
 function NewCompanyDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
@@ -78,6 +79,45 @@ function NewCompanyDialog({ open, onOpenChange }: { open: boolean; onOpenChange:
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** P8-T30: how much of the R2 bucket is used (cap 9 GB, warning from 7 GB). */
+function StorageCard() {
+  const { t } = useI18n();
+  const q = useStorageUsage();
+  if (!q.data) return null;
+  const { used_bytes: used, cap_bytes: cap, warn_bytes: warn, companies } = q.data;
+  const pct = Math.min(100, (used / cap) * 100);
+  const high = used >= warn;
+  return (
+    <Card className="mt-6">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <HardDrive className="size-4" />
+          {t("admin.storage.title")}
+        </CardTitle>
+        <CardDescription>
+          {t("admin.storage.line", { used: formatBytes(used), cap: formatBytes(cap) })}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        <div className="flex h-2 w-full overflow-hidden rounded-full bg-muted" aria-hidden>
+          <div className={high ? "bg-destructive" : "bg-primary"} style={{ width: `${pct}%` }} />
+        </div>
+        {high && <p className="text-sm text-destructive">{t("admin.storage.warn")}</p>}
+        {companies.length > 0 && (
+          <ul className="text-sm text-muted-foreground">
+            {companies.map((c) => (
+              <li key={c.workspace_id} className="flex justify-between gap-2">
+                <span dir="auto">{c.name}</span>
+                <span>{t("admin.storage.company", { size: formatBytes(c.used_bytes), n: c.files })}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 
@@ -143,6 +183,8 @@ function Companies() {
           ))}
         </div>
       )}
+
+      <StorageCard />
 
       <Card className="mt-6">
         <CardHeader>

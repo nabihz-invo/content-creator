@@ -14,6 +14,8 @@ export type ErrorCode =
   | "rate_limited"
   | "plan_required"
   | "limit_reached"
+  | "conflict"
+  | "gone"
   | "internal";
 
 const STATUS: Record<ErrorCode, number> = {
@@ -31,6 +33,9 @@ const STATUS: Record<ErrorCode, number> = {
   // P8-T11: no active paid plan (pending payment, expired month, paused company) / plan limit used up
   plan_required: 402,
   limit_reached: 409,
+  // P8-T04: a file in the wrong state / a delivered file removed after its 90 days
+  conflict: 409,
+  gone: 410,
   internal: 500,
 };
 

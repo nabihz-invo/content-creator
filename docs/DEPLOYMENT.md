@@ -113,6 +113,23 @@ npx supabase functions deploy api --use-api
 Remove-Item Env:SUPABASE_ACCESS_TOKEN
 ```
 
+### Company files on R2 (P8-T04, ADR-0013)
+
+1. Function secrets (the second R2 token, scoped to the bucket), from `content-creation/` with this
+   project's access token as above:
+   `npx supabase secrets set R2_ENDPOINT=https://<account>.eu.r2.cloudflarestorage.com R2_BUCKET=stacko-content R2_ACCESS_KEY_ID=… R2_SECRET_ACCESS_KEY=…`
+   (type the values in your own terminal; never paste them into chat or commit them). Redeploy `api`.
+2. Bucket CORS (Cloudflare → R2 → stacko-content → Settings → CORS policy), so the browser can upload
+   straight to R2:
+   ```json
+   [{ "AllowedOrigins": ["https://<crm domain>", "http://localhost:5173"],
+      "AllowedMethods": ["GET", "PUT"], "AllowedHeaders": ["content-type"], "MaxAgeSeconds": 3600 }]
+   ```
+3. Clean-up runs from the owner's PC: `node --env-file=workers/.env scripts/r2/r2.mjs clean --apply`
+   (unfinished uploads, delivered files after 90 days, files of discarded posts). The agent tick
+   (P8-T25) runs it daily.
+4. Cloudflare billing alert (Manage account → Billing → notifications) at a few dollars.
+
 ## 7. Importing an existing content plan
 
 ```bash

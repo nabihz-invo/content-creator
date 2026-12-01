@@ -1,6 +1,7 @@
 import type { AuthVerifier } from "./auth.ts";
 import type { Sql } from "./db.ts";
 import type { Dispatcher } from "./n8n.ts";
+import type { R2Port } from "./r2.ts";
 import type { StageAi } from "./stage-ai.ts";
 import type { StoragePort } from "./storage.ts";
 import type { UserAdminPort } from "./users.ts";
@@ -13,6 +14,8 @@ export interface Deps {
   storage: StoragePort;
   /** Creates client accounts (P5-T26); absent in tests that don't need it. */
   users?: UserAdminPort;
+  /** Company files on Cloudflare R2 (P8-T04); absent until the R2_* secrets are set. */
+  r2?: R2Port;
   config: {
     crmUrl: string;
     allowedOrigins: string[];

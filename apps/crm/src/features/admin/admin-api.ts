@@ -217,6 +217,20 @@ export function usePayments() {
   });
 }
 
+export interface StorageUsage {
+  used_bytes: number;
+  cap_bytes: number;
+  warn_bytes: number;
+  companies: { workspace_id: string; name: string; used_bytes: number; files: number }[];
+}
+/** P8-T30: R2 use against the 9 GB cap (warning at 7 GB). */
+export function useStorageUsage() {
+  return useQuery({
+    queryKey: [...adminKeys.all, "storage"],
+    queryFn: () => rpc<StorageUsage>("admin_storage_usage"),
+  });
+}
+
 export interface AuditFilter {
   company?: string;
   table?: string;

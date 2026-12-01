@@ -16,3 +16,4 @@ superseded), Context, Decision, Consequences. Never delete an ADR — supersede 
 | 0009 | Studio engine as a brand template pack, brand asset library mounted read-only | accepted |
 | 0010 | Pipeline on the owner's PC, job runner in place of n8n | accepted |
 | 0011 | AI stages answered by Claude Code with the owner's subscription | accepted |
+| 0013 | Company files on Cloudflare R2 (signed links, `files` table, usage guard) | accepted |

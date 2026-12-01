@@ -157,6 +157,8 @@ insert into public.payments (workspace_id, subscription_id, invoice_number, amou
   values (:'a', :'a_sub', 'INV-ISO-A', 10, 'USD', 'cash', current_date);
 insert into public.usage_entries (workspace_id, subscription_id, project_id, format, language)
   values (:'a', :'a_sub', :'a_post', 'image', 'en');
+insert into public.files (workspace_id, brand_id, project_id, kind, file_name, mime_type, size_bytes, r2_key, status)
+  values (:'a', tests.default_brand(:'a'), :'a_post', 'image', 'a.png', 'image/png', 1, 'companies/' || :'a' || '/image/x/a.png', 'ready');
 insert into public.ai_requests (job_id, key, stage, params)
   select j.id, 'iso-a-req', 'analysis', '{}' from public.workflow_jobs j where j.project_id = :'a_post' limit 1;
 
@@ -220,7 +222,7 @@ select is((select array_agg(p.proname::text order by p.proname::text collate "C"
         'admin_company_members', 'admin_company_posts',
         'admin_company_usage', 'admin_create_company', 'admin_payments', 'admin_plans', 'admin_record_payment',
         'admin_remove_member', 'admin_renew_subscription', 'admin_save_plan', 'admin_set_company_status',
-        'admin_set_member', 'admin_set_overrides', 'admin_subscriptions', 'admin_update_company',
+        'admin_set_member', 'admin_set_overrides', 'admin_storage_usage', 'admin_subscriptions', 'admin_update_company',
         'admin_void_payment', 'attach_library_file', 'client_posts', 'client_visible', 'company_usage',
         'delete_library_file', 'delete_library_item', 'discard_categories',
         'inbox_stage', 'inbox_stage_counts', 'job_backoff', 'list_workspace_members', 'stage_for_status']::text[],

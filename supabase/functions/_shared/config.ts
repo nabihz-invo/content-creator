@@ -14,6 +14,8 @@ export interface Config {
   anthropicApiKey: string | null;
   previewOrigin: string | null;
   previewSigningSecret: string | null;
+  /** P8-T04: R2 bucket for company files; null until all four R2_* secrets are set. */
+  r2: { endpoint: string; accessKeyId: string; secretAccessKey: string; bucket: string } | null;
 }
 
 function required(name: string): string {
@@ -34,17 +36,27 @@ export function loadConfig(): Config {
     crmUrl: Deno.env.get("CRM_URL") ?? "http://localhost:5173",
     allowedOrigins: (
       Deno.env.get("CRM_ALLOWED_ORIGINS") ??
-      Deno.env.get("CRM_URL") ??
-      "http://localhost:5173"
+        Deno.env.get("CRM_URL") ??
+        "http://localhost:5173"
     )
       .split(",")
       .map((s) => s.trim())
       .filter(Boolean),
-    aiProvider:
-      (["fake", "claude-code"] as const).find((p) => p === Deno.env.get("AI_PROVIDER")) ??
+    aiProvider: (["fake", "claude-code"] as const).find((p) => p === Deno.env.get("AI_PROVIDER")) ??
       "anthropic",
     anthropicApiKey: Deno.env.get("ANTHROPIC_API_KEY") ?? null,
     previewOrigin: Deno.env.get("PREVIEW_ORIGIN") ?? null,
     previewSigningSecret: Deno.env.get("PREVIEW_SIGNING_SECRET") ?? null,
+    r2: r2Config(),
   };
+}
+
+function r2Config(): Config["r2"] {
+  const endpoint = Deno.env.get("R2_ENDPOINT");
+  const accessKeyId = Deno.env.get("R2_ACCESS_KEY_ID");
+  const secretAccessKey = Deno.env.get("R2_SECRET_ACCESS_KEY");
+  const bucket = Deno.env.get("R2_BUCKET");
+  return endpoint && accessKeyId && secretAccessKey && bucket
+    ? { endpoint, accessKeyId, secretAccessKey, bucket }
+    : null;
 }

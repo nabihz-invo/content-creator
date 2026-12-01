@@ -1012,6 +1012,10 @@ export const ar: Record<MessageKey, string> = {
   "admin.audit.empty": "لم يُسجَّل شيء بعد.",
   "admin.audit.more": "عرض الأقدم",
   "admin.audit.what": "ماذا",
+  "admin.storage.title": "تخزين الملفات (R2)",
+  "admin.storage.line": "{used} مستخدمة من {cap}",
+  "admin.storage.warn": "تجاوز 7 غيغابايت: أفرغ مساحة (تُحذف الملفات المسلّمة بعد 90 يومًا) أو وسّع R2 قبل أن يتوقف الرفع عند 9 غيغابايت.",
+  "admin.storage.company": "{size} · {n} ملفات",
   "admin.uploads.title": "قائمة الرفع",
   "admin.uploads.later": "ستظهر هنا الصور والملفات الصوتية التي تنتظر رفعها عند تشغيل التخزين على R2 (P8-T04، P8-T18).",
 };

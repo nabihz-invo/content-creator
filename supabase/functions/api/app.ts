@@ -22,6 +22,7 @@ import { defaultNet, fetchAndExtract } from "../_shared/url-extract.ts";
 import { validate } from "../_shared/validate.ts";
 import { registerAdminRoutes } from "./admin-routes.ts";
 import { registerClientRoutes } from "./client-routes.ts";
+import { registerFilesRoutes } from "./files-routes.ts";
 import { registerMediaRoutes } from "./media-routes.ts";
 import { registerPipelineRoutes } from "./pipeline-routes.ts";
 
@@ -245,5 +246,6 @@ export function createApp(deps: Deps) {
   registerMediaRoutes(app as unknown as Parameters<typeof registerMediaRoutes>[0], deps);
   registerClientRoutes(app as unknown as Parameters<typeof registerClientRoutes>[0], deps);
   registerAdminRoutes(app as unknown as Parameters<typeof registerAdminRoutes>[0], deps);
+  registerFilesRoutes(app as unknown as Parameters<typeof registerFilesRoutes>[0], deps);
   return app;
 }
