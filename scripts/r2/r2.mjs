@@ -115,9 +115,15 @@ try {
     for (const r of rows) console.log(`${r.status.padEnd(7)} ${r.id}  ${r.kind.padEnd(8)} ${(r.code ?? '').padEnd(10)} ${r.file_name}  ${mb(r.size_bytes)}${r.expires_at ? `  expires ${r.expires_at.slice(0, 10)}` : ''}`);
     console.log(`${rows.length} file(s) in ${w.name}`);
   } else if (cmd === 'rm') {
-    const f = await rpc('file_delete', { p_actor: null, p_file_id: a._[0] });
+    // Remove the object first: if R2 refuses, the record is left untouched.
+    const f = await rpc('file_for_download', { p_actor: null, p_file_id: a._[0] }).catch(async () => {
+      const [row] = await rest(`files?select=*&id=eq.${a._[0]}&status=eq.pending`);
+      if (!row) throw new Error('no such file');
+      return row;
+    });
     assertR2Key(f.workspace_id, f.r2_key);
     await store.remove(f.r2_key);
+    await rpc('file_delete', { p_actor: null, p_file_id: f.id });
     console.log(`deleted ${f.id} ${f.file_name}`);
   } else if (cmd === 'clean') {
     const rows = await rpc('files_to_clean');

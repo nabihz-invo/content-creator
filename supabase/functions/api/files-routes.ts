@@ -124,10 +124,16 @@ export function registerFilesRoutes(app: Hono, deps: Deps) {
     const userId = await requireUser(c.req.raw, deps.auth);
     const id = idParam(c);
     const r2 = store();
-    const [f] = await sql<
-      FileRow[]
-    >`select * from public.file_delete(${userId}::uuid, ${id}::uuid)`;
-    await r2.remove(f!.r2_key);
-    return c.json({ file: publicFile(f!) });
+    // One transaction: if R2 refuses the delete, the record stays as it was (no "deleted" file
+    // still sitting in the bucket).
+    const f = await sql.begin(async (tx) => {
+      const [row] = await tx.unsafe<FileRow[]>(
+        "select * from public.file_delete($1::uuid, $2::uuid)",
+        [userId, id],
+      );
+      await r2.remove(row!.r2_key);
+      return row!;
+    });
+    return c.json({ file: publicFile(f) });
   });
 }
