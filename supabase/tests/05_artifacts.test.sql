@@ -23,9 +23,9 @@ select throws_ok(format($$insert into scripts (project_id, version, content, con
 insert into scripts (project_id, version, content, content_hash) values (:'p', 2, '{"hook": "v2"}', repeat('3', 64)) returning id as s2 \gset
 insert into creative_versions (project_id, script_id, version) values (:'p', :'s2', 1) returning id as c1 \gset
 select throws_ok(format($$update creative_versions set status = 'in_review' where id = %L$$, :'c1'),
-  '23514', null, 'a creative cannot leave generation without commit, hash and preview');
-select lives_ok(format($$update creative_versions set commit_sha = %L, content_hash = %L, preview_path = 'previews/x', status = 'in_review' where id = %L$$,
-  repeat('a', 40), repeat('b', 64), :'c1'), 'the worker fills in results while generating');
+  '23514', null, 'a creative cannot leave generation without source, hash and preview');
+select lives_ok(format($$update creative_versions set commit_sha = %L, source_path = %L, content_hash = %L, preview_path = 'previews/x', status = 'in_review' where id = %L$$,
+  repeat('a', 40), 'projects/x/v1', repeat('b', 64), :'c1'), 'the worker fills in results while generating');
 select throws_ok(format($$update creative_versions set commit_sha = %L where id = %L$$, repeat('c', 40), :'c1'),
   '42501', null, 'creative source reference is frozen after generation');
 

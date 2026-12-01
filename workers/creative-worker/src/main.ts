@@ -7,7 +7,7 @@ import { loadConfig } from "./config.ts";
 import { claudeCodeGenerator, type Generator, templateGenerator } from "./generators.ts";
 import { type CreativeJob, JobError, processCreativeJob } from "./job.ts";
 import { n8nNotifier } from "./notify.ts";
-import { ensureLocalRepo, gitSourceStore } from "./source-store.ts";
+import { localSourceStore } from "./source-store.ts";
 import { supabaseStorage } from "./storage.ts";
 
 const cfg = loadConfig();
@@ -37,13 +37,11 @@ if (cfg.generator === "claude-code") {
 
 const notify = n8nNotifier(cfg.n8nBaseUrl, cfg.n8nWebhookSecret);
 const sql = postgres(cfg.databaseUrl, { max: 3, prepare: false, onnotice: () => {} });
-await ensureLocalRepo(cfg.repoUrl, cfg.workDir);
 const deps = {
   sql,
   storage: supabaseStorage(cfg.supabaseUrl, cfg.serviceRoleKey),
-  source: gitSourceStore(cfg.repoUrl),
+  source: localSourceStore(cfg.contentDir),
   generator,
-  repoDisplayUrl: cfg.repoDisplayUrl,
   workDir: cfg.workDir,
   log,
 };
@@ -112,7 +110,7 @@ async function runOne(): Promise<boolean> {
   return true;
 }
 
-log("started", { generator: generator.name, repo: cfg.repoDisplayUrl });
+log("started", { generator: generator.name, source: "content/clients/<company>/creatives" });
 while (!stopping) {
   try {
     const worked = await runOne();

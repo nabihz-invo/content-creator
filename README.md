@@ -32,7 +32,7 @@ Quick start: [`docs/DEVELOPMENT.md`](./docs/DEVELOPMENT.md).
 | CRM frontend | Vite, React, TypeScript, shadcn/ui, Supabase client (RTL-ready) |
 | System of record | Supabase Postgres, Auth, Storage, RLS, Edge Functions |
 | Orchestration | Self-hosted n8n (webhooks, Telegram, AI calls, schedules, retries) |
-| Creative generation | Claude Code in an isolated worker, GitHub for source |
+| Creative generation | Claude Code in an isolated worker, source saved per company on the PC |
 | Rendering | Node.js worker with Playwright + FFmpeg |
 | Publishing | Buffer API first, direct platform APIs later, manual fallback |
 

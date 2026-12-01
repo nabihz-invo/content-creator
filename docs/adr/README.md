@@ -6,7 +6,7 @@ superseded), Context, Decision, Consequences. Never delete an ADR — supersede 
 | ADR | Title | Status |
 |-----|-------|--------|
 | 0001 | Monorepo layout, no Lovable | accepted |
-| 0002 | Separate repository for generated creative source | accepted |
+| 0002 | Separate repository for generated creative source | superseded by 0012 |
 | 0003 | Postgres-backed job queue | accepted |
 | 0004 | Preview isolation | accepted |
 | 0005 | Edge Functions: direct Postgres access, own auth, inline Telegram replies | accepted |
@@ -16,4 +16,5 @@ superseded), Context, Decision, Consequences. Never delete an ADR — supersede 
 | 0009 | Studio engine as a brand template pack, brand asset library mounted read-only | accepted |
 | 0010 | Pipeline on the owner's PC, job runner in place of n8n | accepted |
 | 0011 | AI stages answered by Claude Code with the owner's subscription | accepted |
+| 0012 | Creative source on the owner's PC under `content/clients/<company>/creatives/` (replaces 0002) | accepted |
 | 0013 | Company files on Cloudflare R2 (signed links, `files` table, usage guard) | accepted |

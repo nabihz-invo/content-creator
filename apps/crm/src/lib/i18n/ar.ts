@@ -504,7 +504,7 @@ export const ar: Record<MessageKey, string> = {
   "media.download": "تنزيل",
   "media.validated": "تم التحقق: الأبعاد مطابقة، الصورة غير فارغة، والحجم ضمن الحد",
   "media.manifest": "البيان",
-  "media.fromCreative": "من التصميم v{n} · الإصدار {sha}",
+  "media.fromCreative": "من التصميم v{n}",
   "media.approve": "اعتماد الملفات",
   "media.rerender": "إعادة التصيير",
   "media.backToCreative": "العودة للتصميم",

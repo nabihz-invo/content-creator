@@ -55,8 +55,8 @@ Phase 3–4 services also start: the **render worker** (PNG + carousel; see
 `workers/render-worker/README.md`), the **creative worker** (generator `template` by
 default; set `CREATIVE_GENERATOR=claude-code ANTHROPIC_API_KEY=...` with the
 `claude` CLI installed to let Claude Code write the creative) and the
-**preview origin** on `:54400`. Creative source is committed to a local bare
-repository at `tmp/creatives.git` (`git -C tmp/creatives.git log --stat`).
+**preview origin** on `:54400`. Creative source is saved under
+`content/clients/<company slug>/creatives/<project>/v<n>/` (ADR-0012).
 Playwright for thumbnails is resolved from `NODE_PATH` (defaults to
 `npm root -g`). See `workers/creative-worker/README.md`.
 
@@ -105,7 +105,7 @@ TELEGRAM_BOT_TOKEN=... TELEGRAM_WEBHOOK_SECRET=... SUPABASE_URL=https://<ref>.su
 
 ## Deploying (hosted Supabase)
 
-Full guide (workers, preview origin, creatives repository token): `DEPLOYMENT.md`.
+Full guide (workers, preview origin): `DEPLOYMENT.md`.
 
 ```bash
 npx supabase link --project-ref <ref>

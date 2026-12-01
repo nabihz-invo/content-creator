@@ -32,7 +32,7 @@ pnpm --filter @cc/render-worker test:integration   # real jobs against the DB on
 |----------|---------|---------|
 | `DATABASE_URL` | local stack | Postgres (RPCs only) |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | local stack | Uploads to the `media` bucket |
-| `CREATIVES_REPO_URL` | `file://…/tmp/creatives.git` | Read access to the creatives repository |
+| `CONTENT_DIR` | this project's `content/` | Where the approved source folders are (ADR-0012) |
 | `RENDER_OUTPUT_TYPES` | `png,carousel` | What this worker claims |
 | `RENDER_PAGE_TIMEOUT_S` | 60 | Per output file |
 | `RENDER_MAX_PNG_BYTES` | 8 MiB | Largest accepted PNG |

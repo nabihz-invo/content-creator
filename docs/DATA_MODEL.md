@@ -170,8 +170,10 @@ Rows from an existing content plan are created with `create_project()` (status `
   `private.guard_status_flow()` keeps approved → superseded/outdated only.
 - `questionnaires.kind` (`initial` / `clarification`), `scripts.origin`
   (`ai` / `manual_edit` / `section_regeneration`), `scripts.parent_script_id`.
-- `creative_versions` cannot leave `generating` without `commit_sha`,
-  `content_hash`, `preview_path` (traceability, blueprint §13).
+- `creative_versions` cannot leave `generating` without `source_path`,
+  `content_hash`, `preview_path` (traceability, blueprint §13). Without a `commit_sha` (every version
+  since ADR-0012) `source_path` must be `clients/<company slug>/creatives/<project_id>/v<version>`, and
+  `save_creative_version` checks the slug is the project's own company.
 - `publishing_jobs` insert requires an `approved` `media` approval of a
   `media_manifest` whose hash equals `manifest_hash`; manifest is frozen after.
 

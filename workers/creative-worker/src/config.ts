@@ -1,15 +1,12 @@
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 
 export interface WorkerConfig {
   databaseUrl: string;
   supabaseUrl: string;
   serviceRoleKey: string;
-  /** Git remote for creative source; a local bare repo in dev, GitHub (token in URL) in production. */
-  repoUrl: string;
-  /** Public URL shown in the CRM (never contains credentials). */
-  repoDisplayUrl: string;
+  /** content/ folder: creative source is saved under clients/<slug>/creatives/ (ADR-0012). */
+  contentDir: string | undefined;
   generator: "template" | "claude-code";
   anthropicApiKey: string | null;
   /** The owner's Claude subscription (`claude setup-token`); used instead of the API key when set. */
@@ -30,16 +27,11 @@ export interface WorkerConfig {
 const env = (k: string, d?: string) => process.env[k] ?? d;
 
 export function loadConfig(): WorkerConfig {
-  const repoUrl = env(
-    "CREATIVES_REPO_URL",
-    `file://${fileURLToPath(new URL("../../../tmp/creatives.git", import.meta.url))}`,
-  )!;
   return {
     databaseUrl: env("DATABASE_URL", "postgres://postgres:postgres@127.0.0.1:54322/postgres")!,
     supabaseUrl: env("SUPABASE_URL", "http://127.0.0.1:54321")!,
     serviceRoleKey: env("SUPABASE_SERVICE_ROLE_KEY", "")!,
-    repoUrl,
-    repoDisplayUrl: env("CREATIVES_REPO_DISPLAY_URL", repoUrl.replace(/\/\/[^@/]+@/, "//"))!,
+    contentDir: env("CONTENT_DIR"),
     generator: env("CREATIVE_GENERATOR", "template") === "claude-code" ? "claude-code" : "template",
     anthropicApiKey: env("ANTHROPIC_API_KEY") ?? null,
     claudeOauthToken: env("CLAUDE_CODE_OAUTH_TOKEN") ?? null,

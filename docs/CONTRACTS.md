@@ -135,8 +135,8 @@ Creative worker result (`worker-result.schema.json`):
 
 ```json
 { "status": "succeeded | failed",
-  "repository_url": "https://github.com/<org>/content-creatives",
-  "commit_sha": "40-hex", "source_path": "projects/<id>/v2",
+  "source_path": "clients/<company slug>/creatives/<id>/v2",
+  "repository_url": null, "commit_sha": null,
   "preview": { "storage_prefix": "previews/<id>/creative-v2/", "entry": "index.html", "thumbnails": ["…png"] },
   "checks": [{ "name": "html-validate", "passed": true }],
   "content_hash": "sha256 of source tree",
@@ -146,7 +146,7 @@ Creative worker result (`worker-result.schema.json`):
 ## 8. Media manifest (`media-manifest.schema.json`)
 
 ```json
-{ "project_id": "uuid", "creative_version_id": "uuid", "creative_version": 2, "commit_sha": "40-hex",
+{ "project_id": "uuid", "creative_version_id": "uuid", "creative_version": 2, "commit_sha": null,
   "render_job_id": "uuid", "render_version": 1, "output_type": "carousel",
   "items": [{ "media_asset_id": "uuid", "order": 1, "storage_path": "<project>/render-<id>/slide-01.png",
               "mime_type": "image/png", "width": 1080, "height": 1350, "file_size": 40960, "checksum": "sha256" }],

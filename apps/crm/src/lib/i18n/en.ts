@@ -507,7 +507,7 @@ export const en = {
   "media.download": "Download",
   "media.validated": "Validated: exact size, not blank, under the size limit",
   "media.manifest": "Manifest",
-  "media.fromCreative": "From creative v{n} · commit {sha}",
+  "media.fromCreative": "From creative v{n}",
   "media.approve": "Approve media",
   "media.rerender": "Rerender",
   "media.backToCreative": "Back to creative",

@@ -1,5 +1,5 @@
 /**
- * One render job (ADR-0008): approved creative at its commit → integrity check
+ * One render job (ADR-0008): approved creative from its saved folder (ADR-0012) → integrity check
  * → vendored files → validator → isolated render → PNG validation → upload →
  * save_render (manifest built and hashed by Postgres; completes the job).
  */
@@ -65,7 +65,7 @@ async function loadInputs(sql: postgres.Sql, job: RenderJobRow) {
       configuration: { width: number; height: number; slides?: number };
       cv_status: string;
       cv_version: number;
-      commit_sha: string;
+      commit_sha: string | null;
       source_path: string;
       content_hash: string;
     }[]
@@ -206,16 +206,17 @@ export async function processRenderJob(deps: RenderDeps, job: RenderJobRow) {
   const ws = join(scratch, "ws");
   try {
     // 1. The exact approved source, verified against the approved hash.
-    await deps.source.checkout({
-      workDir: scratch,
-      sha: input.commit_sha,
-      path: input.source_path,
-      dest: ws,
-    });
+    if (input.commit_sha)
+      throw new RenderError(
+        "this creative is in the retired Git store (ADR-0002); generate it again",
+        false,
+        "source_invalid",
+      );
+    await deps.source.load({ path: input.source_path, dest: ws });
     const actual = treeHash(ws, listFiles(ws));
     if (actual !== input.content_hash)
       throw new RenderError(
-        `source at ${input.commit_sha.slice(0, 12)} does not match the approved creative (hash ${actual.slice(0, 12)} ≠ ${input.content_hash.slice(0, 12)})`,
+        `source at ${input.source_path} does not match the approved creative (hash ${actual.slice(0, 12)} ≠ ${input.content_hash.slice(0, 12)})`,
         false,
         "source_mismatch",
       );
@@ -240,7 +241,7 @@ export async function processRenderJob(deps: RenderDeps, job: RenderJobRow) {
         "source_invalid",
       );
     log("source verified", {
-      sha: input.commit_sha,
+      path: input.source_path,
       files: check.files.length,
       format: spec.format,
       studio: spec.studio?.engine ?? null,

@@ -1,12 +1,12 @@
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 
 export interface RenderConfig {
   databaseUrl: string;
   supabaseUrl: string;
   serviceRoleKey: string;
-  repoUrl: string;
+  /** content/ folder holding the creative source (ADR-0012); defaults to this project's. */
+  contentDir: string | undefined;
   /** Output types this worker renders (png, carousel, mp4 — mp4 for studio creatives). */
   outputTypes: ("png" | "carousel" | "mp4")[];
   /** Per page (one PNG or one slide); bounds a job together with the slide count. */
@@ -30,10 +30,7 @@ export function loadConfig(): RenderConfig {
     databaseUrl: env("DATABASE_URL", "postgres://postgres:postgres@127.0.0.1:54322/postgres")!,
     supabaseUrl: env("SUPABASE_URL", "http://127.0.0.1:54321")!,
     serviceRoleKey: env("SUPABASE_SERVICE_ROLE_KEY", "")!,
-    repoUrl: env(
-      "CREATIVES_REPO_URL",
-      `file://${fileURLToPath(new URL("../../../tmp/creatives.git", import.meta.url))}`,
-    )!,
+    contentDir: env("CONTENT_DIR"),
     outputTypes: env("RENDER_OUTPUT_TYPES", "png,carousel,mp4")!
       .split(",")
       .map((s) => s.trim())

@@ -331,8 +331,13 @@ export function CreativePanel({ project }: { project: ContentProject }) {
                       >
                         {current.commit_sha?.slice(0, 10)}
                       </a>
+                    ) : current.commit_sha ? (
+                      <span data-testid="commit-sha">{current.commit_sha.slice(0, 10)}</span>
                     ) : (
-                      <span data-testid="commit-sha">{current.commit_sha?.slice(0, 10)}</span>
+                      // Saved on the owner's PC (ADR-0012): the source hash identifies it.
+                      <span data-testid="source-hash" title={current.source_path ?? undefined}>
+                        {current.content_hash?.slice(0, 10)}
+                      </span>
                     )}
                   </span>
                   {cfg.checks?.ok && (

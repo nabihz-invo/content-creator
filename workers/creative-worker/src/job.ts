@@ -1,6 +1,6 @@
 /**
  * One creative job (ADR-0007): inputs from Postgres → content spec → workspace
- * → generator → validation → thumbnails → Git commit → preview upload →
+ * → generator → validation → thumbnails → source saved on this PC (ADR-0012) → preview upload →
  * save_creative_version (completes the job).
  */
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
@@ -28,7 +28,6 @@ export interface JobDeps {
   storage: Storage;
   source: SourceStore;
   generator: Generator;
-  repoDisplayUrl: string;
   workDir: string;
   log: (msg: string, extra?: Record<string, unknown>) => void;
 }
@@ -67,15 +66,18 @@ async function loadInputs(sql: postgres.Sql, job: CreativeJob) {
       brand_language: string | null;
       brand_settings: Record<string, unknown> | null;
       settings_version: number | null;
+      company_slug: string;
       next_version: number;
     }[]
   >`
     select s.id as script_id, s.version as script_version, s.content_hash as script_hash, s.content as script,
            b.brief, br.id as brand_id, br.name as brand_name, br.default_language as brand_language, br.brand_settings, br.settings_version,
+           w.slug as company_slug,
            (select coalesce(max(version), 0) + 1 from public.creative_versions where project_id = s.project_id) as next_version
     from public.scripts s
     join public.content_briefs b on b.id = s.brief_id
     join public.content_projects p on p.id = s.project_id
+    join public.workspaces w on w.id = p.workspace_id
     left join public.brands br on br.id = p.brand_id
     where s.id = ${job.input_reference.script_id} and s.project_id = ${job.project_id} and s.status = 'approved'`;
   if (!row)
@@ -88,11 +90,13 @@ async function loadInputs(sql: postgres.Sql, job: CreativeJob) {
     >`select comment from public.approvals where id = ${job.input_reference.approval_id}`;
     revisionNotes = a?.comment ?? null;
   }
-  let base: { commit_sha: string; source_path: string; version: number } | null = null;
+  let base: { source_path: string; version: number } | null = null;
   if (job.input_reference.base_creative_version_id && !job.input_reference.fresh) {
-    const [b] = await sql<{ commit_sha: string; source_path: string; version: number }[]>`
-      select commit_sha, source_path, version from public.creative_versions where id = ${job.input_reference.base_creative_version_id}`;
-    base = b ?? null;
+    const [b] = await sql<{ commit_sha: string | null; source_path: string; version: number }[]>`
+      select commit_sha, source_path, version from public.creative_versions
+      where id = ${job.input_reference.base_creative_version_id} and project_id = ${job.project_id}`;
+    // A version kept in the retired Git store (ADR-0002) can't be reloaded: start fresh instead.
+    base = b && !b.commit_sha ? b : null;
   }
   const brand = row.brand_name
     ? {
@@ -135,12 +139,7 @@ export async function processCreativeJob(deps: JobDeps, job: CreativeJob, signal
     let previousDir: string | null = null;
     if (input.base) {
       previousDir = join(scratch, "previous");
-      await deps.source.checkout({
-        workDir: scratch,
-        sha: input.base.commit_sha,
-        path: input.base.source_path,
-        dest: previousDir,
-      });
+      await deps.source.load({ path: input.base.source_path, dest: previousDir });
     }
     assembleWorkspace(ws, spec, { previousDir });
     log("workspace ready", { version, format: spec.format, revision: Boolean(input.base) });
@@ -193,15 +192,14 @@ export async function processCreativeJob(deps: JobDeps, job: CreativeJob, signal
     const allFiles = validateWorkspace(ws, { format: spec.format }).files.map((f) => f.path);
     const committed = allFiles.filter(isCommitted);
     const hash = treeHash(ws, committed);
-    const commit = await deps.source.commitVersion({
-      workDir: scratch,
+    const saved = await deps.source.save({
       files: committed,
       sourceDir: ws,
+      companySlug: input.company_slug,
       projectId: job.project_id,
       version,
-      message: `project ${job.project_id} creative v${version}\n\nscript v${input.script_version} (${input.script_hash.slice(0, 12)}), generator ${gen.generator}${input.revisionNotes ? `\n\nRevision notes:\n${input.revisionNotes}` : ""}`,
     });
-    log("committed", { sha: commit.sha, path: commit.path });
+    log("source saved", { path: saved.path, hash: hash.slice(0, 12) });
 
     const prefix = `${job.project_id}/creative-v${version}/`;
     await uploadDir(deps.storage, "previews", prefix, ws, allFiles);
@@ -235,11 +233,11 @@ export async function processCreativeJob(deps: JobDeps, job: CreativeJob, signal
     };
     const [{ r }] = (await sql`
       select public.save_creative_version(${job.id}, ${job.project_id}, ${input.script_id}, ${version}, ${input.settings_version},
-        ${deps.repoDisplayUrl}, ${commit.sha}, ${commit.path}, ${prefix}, ${sql.json(configuration as never)}, ${hash},
+        null, null, ${saved.path}, ${prefix}, ${sql.json(configuration as never)}, ${hash},
         ${input.revisionNotes}, ${gen.generator}) as r`) as unknown as [
       { r: { creative_version_id: string; version: number; status: string } },
     ];
-    return { ...r, commit_sha: commit.sha, thumbnails: thumbs.length };
+    return { ...r, source_path: saved.path, thumbnails: thumbs.length };
   } catch (err) {
     if (err instanceof GeneratorError)
       throw new JobError(err.message, err.retryable, "generator_failed");

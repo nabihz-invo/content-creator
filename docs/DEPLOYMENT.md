@@ -12,7 +12,7 @@ instead — see `DEVELOPMENT.md`.
 | `api`, `telegram-webhook` | Supabase Edge Functions | Secrets: `supabase/functions/.env.example` |
 | CRM (`apps/crm`) | Vercel (Root Directory `apps/crm`), or any static host that serves `index.html` for unknown paths | Build with `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`. The rewrite for direct links is in `apps/crm/vercel.json` |
 | n8n (`n8n/workflows`) | Self-hosted n8n | Import the JSON exports; see `n8n/README.md` |
-| **Creative worker** (`workers/creative-worker`) | Always-on server/container | Claims creative jobs from Postgres; writes to the creatives repo |
+| **Creative worker** (`workers/creative-worker`) | Always-on server/container | Claims creative jobs from Postgres; saves source under `content/clients/<company>/creatives/` (ADR-0012) |
 | **Render worker** (`workers/render-worker`) | Always-on server/container | `workers/render-worker/Dockerfile` |
 | **Preview server** (`workers/preview-server`) | Always-on, **own https domain** | e.g. `preview.example.com`, never the CRM's domain |
 
@@ -21,26 +21,13 @@ that keeps a process alive works (a VPS, Fly.io, Railway, Render, ECS…). They
 can share one machine. All of their settings are listed in
 `workers/.env.example`.
 
-## 2. Creatives repository and token (P3-T08)
+## 2. Creative source (ADR-0012)
 
-1. Create the repository (e.g. `content-creatives`), **with at least one
-   commit** (tick "Add a README" on GitHub). The worker pushes to `main`.
-2. GitHub → Settings → Developer settings → **Fine-grained tokens**:
-   - Repository access: **only** the creatives repository.
-   - Permissions: **Contents: Read and write**. Nothing else.
-   - The render worker only reads; it may use a separate read-only token.
-3. Put the token **only** into the workers' environment (the host's secret
-   settings, or a git-ignored `workers/.env`) — never in the repository, the
-   CRM build, or the Edge Function secrets:
-
-   ```bash
-   CREATIVES_REPO_URL=https://x-access-token:<TOKEN>@github.com/<owner>/<repo>.git
-   CREATIVES_REPO_DISPLAY_URL=https://github.com/<owner>/<repo>
-   ```
-
-   `CREATIVES_REPO_DISPLAY_URL` is stored on each creative version and shown as
-   the commit link in the CRM, so it never contains the token. Git errors in
-   worker logs mask credentials in URLs.
+No repository or token is needed. The creative worker saves each version under
+`content/clients/<company slug>/creatives/<project_id>/v<n>/` on this PC and the render worker reads it
+from there, so both must see the same `content/` folder (`CONTENT_DIR`, default: this project's). The
+nightly backup of `content/clients/` (P8-T27) covers it. (Until 2026-12-01 a GitHub repository was
+used, ADR-0002; old versions made that way are regenerated, not rendered again.)
 
 ## 3. Creative worker
 
@@ -58,9 +45,8 @@ pnpm --filter @cc/creative-worker start
 ```
 
 Start with `CREATIVE_GENERATOR=template`: approve a script in the CRM and
-check that a commit appears at `projects/<project_id>/v1` in the creatives
-repository. Then switch to `claude-code`. Isolation requirements (non-root,
-egress only to `api.anthropic.com`, `github.com` and the Supabase project) are
+check that `content/clients/<company>/creatives/<project_id>/v1/` appears. Then switch to `claude-code`. Isolation requirements (non-root,
+egress only to `api.anthropic.com` and the Supabase project) are
 in `workers/creative-worker/README.md`.
 
 ## 4. Render worker
@@ -71,8 +57,8 @@ docker run -d --restart unless-stopped --env-file workers/.env \
   --read-only --tmpfs /work:rw,size=2g --memory 2g --cpus 2 cc-render-worker
 ```
 
-Same `DATABASE_URL`, `SUPABASE_*` and `CREATIVES_REPO_URL` (read access is
-enough). Without Docker, run it like the creative worker:
+Same `DATABASE_URL`, `SUPABASE_*` and the same `content/` folder (`CONTENT_DIR`)
+as the creative worker. Without Docker, run it like the creative worker:
 `pnpm --filter @cc/render-worker start`. Video (`mp4`) jobs stay queued until
 the Phase 5 renderer exists.
 
@@ -150,7 +136,7 @@ it again creates nothing new. Posts already live: open the project → Idea tab
 
 1. Supabase: link, `db push`, secrets, deploy functions.
 2. Preview server on its domain; set `PREVIEW_ORIGIN` / `PREVIEW_SIGNING_SECRET`.
-3. Creative worker with `CREATIVE_GENERATOR=template`; check the first commit.
+3. Creative worker with `CREATIVE_GENERATOR=template`; check the first source folder.
 4. Render worker; approve a static post or carousel creative and check the
    Media tab.
 5. Switch the creative worker to `claude-code`.

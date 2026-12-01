@@ -22,7 +22,7 @@ select (:'a'::jsonb ->> 'next_job_id') as job1 \gset
 -- Worker claims and saves v1
 select is((select id from claim_job('creative_worker', 'cw1')), :'job1'::uuid, 'the creative worker claims the job');
 select throws_ok(format($$select save_creative_version(%L, %L, %L, 1, 1, 'repo', null, 'projects/x/v1', 'previews/x', '{}', %L, null, 'template')$$,
-  :'job1', :'p', :'s1', repeat('c', 64)), '23514', null, 'a creative without a commit SHA is refused');
+  :'job1', :'p', :'s1', repeat('c', 64)), 'P0001', null, 'a creative without a commit must be in its own company folder');
 select save_creative_version(:'job1', :'p', :'s1', 1, 1, 'https://github.com/org/content-creatives', repeat('a', 40),
   'projects/x/v1', 'previews/x/creative-v1/', '{"files":[]}', repeat('c', 64), null, 'template') as r \gset
 select (:'r'::jsonb ->> 'creative_version_id') as c1 \gset

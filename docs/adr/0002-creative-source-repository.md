@@ -1,6 +1,6 @@
 # 0002 — Separate repository for generated creative source
 
-**Status:** accepted
+**Status:** superseded by ADR-0012 (2026-12-01): source is saved on the owner's PC under `content/clients/<company>/creatives/`
 
 ## Context
 Claude Code generates HTML/CSS/JS per content project. That code is untrusted,

@@ -5,7 +5,7 @@
  */
 import postgres from "postgres";
 import { n8nNotifier } from "@cc/creative-worker/notify";
-import { gitSourceStore } from "@cc/creative-worker/source-store";
+import { localSourceStore } from "@cc/creative-worker/source-store";
 import { supabaseStorage } from "@cc/creative-worker/storage";
 import { loadConfig } from "./config.ts";
 import { processRenderJob, RenderError, type RenderJobRow } from "./job.ts";
@@ -22,7 +22,7 @@ const sql = postgres(cfg.databaseUrl, {
   onnotice: () => {},
 });
 const storage = supabaseStorage(cfg.supabaseUrl, cfg.serviceRoleKey);
-const source = gitSourceStore(cfg.repoUrl);
+const source = localSourceStore(cfg.contentDir);
 const notify = n8nNotifier(cfg.n8nBaseUrl, cfg.n8nWebhookSecret);
 
 let stopping = false;

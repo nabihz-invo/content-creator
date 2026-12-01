@@ -8,11 +8,7 @@ import { join } from "node:path";
 import { after, test } from "node:test";
 import postgres from "postgres";
 import { contentHash, enforceApprovedConfig, fakeBrief, fakeScript } from "@cc/shared";
-import {
-  ensureLocalRepo,
-  gitSourceStore,
-  type SourceStore,
-} from "@cc/creative-worker/source-store";
+import { localSourceStore, type SourceStore } from "@cc/creative-worker/source-store";
 import { templateGenerator } from "../../creative-worker/src/generators.ts";
 import { type CreativeJob, processCreativeJob } from "../../creative-worker/src/job.ts";
 import { processRenderJob, RenderError, type RenderJobRow } from "../src/job.ts";
@@ -31,12 +27,11 @@ async function one<T>(rows: Promise<T[]>): Promise<T> {
 }
 
 const root = mkdtempSync(join(tmpdir(), "cc-render-"));
-const repoUrl = `file://${join(root, "creatives.git")}`;
 const uploads = new Map<string, Buffer>();
 const storage = {
   upload: async (b: string, p: string, body: Buffer) => void uploads.set(`${b}/${p}`, body),
 };
-const source = gitSourceStore(repoUrl);
+const source = localSourceStore(join(root, "content"));
 const renderDeps = (src: SourceStore = source) => ({
   sql,
   storage,
@@ -52,7 +47,6 @@ const renderDeps = (src: SourceStore = source) => ({
 
 /** A project whose creative (built by the template generator) has just been approved. */
 async function approvedCreative(format: "static" | "carousel") {
-  await ensureLocalRepo(repoUrl, root);
   const uid = randomUUID();
   await sql`insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
             values (${uid}, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', ${`r-${uid.slice(0, 8)}@example.com`}, '{}', now(), now())`;
@@ -103,7 +97,6 @@ async function approvedCreative(format: "static" | "carousel") {
       storage,
       source,
       generator: templateGenerator,
-      repoDisplayUrl: "https://github.com/example/content-creatives",
       workDir: root,
       log: () => {},
     },
@@ -180,8 +173,8 @@ test(
     const { pid, rjob } = await approvedCreative("static");
     const tampered: SourceStore = {
       ...source,
-      async checkout(opts) {
-        await source.checkout(opts);
+      async load(opts) {
+        await source.load(opts);
         appendFileSync(join(opts.dest, "index.html"), "<!-- changed -->");
       },
     };

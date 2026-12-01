@@ -39,12 +39,12 @@
                 ▼                         ▼
      ┌──────── creative-worker ───────┐  ┌──────── render-worker ────────┐
      │ claims job (SKIP LOCKED)       │  │ claims job (SKIP LOCKED)      │
-     │ isolated workdir + git clone   │  │ Playwright + FFmpeg           │
+     │ isolated workdir               │  │ Playwright + FFmpeg           │
      │ Claude Code ← content-spec     │  │ restricted network, temp disk │
-     │ lint/validate, commit, preview │  │ validate, checksum, upload    │
+     │ lint/validate, save, preview   │  │ validate, checksum, upload    │
      └──────────┬─────────────────────┘  └───────────────────────────────┘
                 ▼
-       GitHub: creative source repo (one folder per project/version)
+       This PC: content/clients/<company>/creatives/<project>/v<n>/ (ADR-0012)
 ```
 
 ## 3. Repository layout
@@ -100,13 +100,13 @@ This repository is a monorepo. Paths are fixed so agents can find things.
 > The CRM is written directly by agents — no Lovable (see
 > `docs/adr/0001-monorepo-layout.md`).
 
-### Creative source repository
+### Creative source folders (ADR-0012, replaced the GitHub repo of ADR-0002)
 
-Generated creative source lives in a **separate** GitHub repo (default name
-`content-creatives`) so generated code never mixes with platform code:
+Generated creative source is saved on the owner's PC, in the company's own folder, so generated code
+never mixes with platform code or with another company's work:
 
 ```
-projects/<project_id>/v<creative_version>/
+content/clients/<company slug>/creatives/<project_id>/v<creative_version>/
   content-spec.json
   script.json
   scenes/
@@ -116,8 +116,9 @@ projects/<project_id>/v<creative_version>/
   package.json
 ```
 
-Each creative version = one commit; `creative_versions.commit_sha` records it.
-See `docs/adr/0002-creative-source-repository.md`.
+Each creative version = one folder; `creative_versions.source_path` + `content_hash` (tree hash)
+record it, and the render refuses a folder whose hash changed. See
+`docs/adr/0012-creative-source-on-the-pc.md`.
 
 ## 4. Request and job flow
 
@@ -165,7 +166,6 @@ See `docs/adr/0004-preview-isolation.md`.
 | n8n webhook HMAC secret | Edge Function secrets, n8n | browser |
 | AI model API keys | n8n credentials | everywhere else |
 | Anthropic key for Claude Code | creative-worker env only | generated workspace env |
-| GitHub token (creatives repo, contents:write) | creative-worker env | generated workspace env |
 | Telegram bot token + webhook secret | n8n / Edge Function secrets | browser |
 | Buffer token | n8n credentials | browser |
 

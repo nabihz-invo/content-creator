@@ -1,16 +1,15 @@
 // Runs creative jobs end to end against the local database (scripts/db.sh reset).
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
 import postgres from "postgres";
 import { contentHash, enforceApprovedConfig, fakeBrief, fakeScript } from "@cc/shared";
-import { git } from "../src/exec.ts";
 import { templateGenerator } from "../src/generators.ts";
 import { type CreativeJob, processCreativeJob } from "../src/job.ts";
-import { ensureLocalRepo, gitSourceStore } from "../src/source-store.ts";
+import { localSourceStore } from "../src/source-store.ts";
 
 const sql = postgres(
   process.env.TEST_DB_URL ?? "postgres://postgres:postgres@127.0.0.1:54322/postgres",
@@ -26,7 +25,7 @@ async function one<T>(rows: Promise<T[]>): Promise<T> {
 }
 
 const root = mkdtempSync(join(tmpdir(), "cc-job-"));
-const repoUrl = `file://${join(root, "creatives.git")}`;
+const contentDir = join(root, "content");
 const uploads = new Map<string, Buffer>();
 const deps = {
   sql,
@@ -34,9 +33,8 @@ const deps = {
     upload: async (bucket: string, path: string, body: Buffer) =>
       void uploads.set(`${bucket}/${path}`, body),
   },
-  source: gitSourceStore(repoUrl),
+  source: localSourceStore(contentDir),
   generator: templateGenerator,
-  repoDisplayUrl: "https://github.com/example/content-creatives",
   workDir: root,
   log: () => {},
 };
@@ -44,9 +42,9 @@ const deps = {
 interface CreativeRow {
   id: string;
   status: string;
-  commit_sha: string;
+  commit_sha: string | null;
   source_path: string;
-  repository_url: string;
+  repository_url: string | null;
   generator: string;
   content_hash: string;
   revision_notes: string | null;
@@ -110,10 +108,9 @@ function claim(jobId: string): Promise<CreativeJob> {
 }
 
 test(
-  "carousel: workspace → commit → preview → version in review; revision starts from v1",
+  "carousel: workspace → saved source → preview → version in review; revision starts from v1",
   { timeout: 240_000 },
   async () => {
-    await ensureLocalRepo(repoUrl, root);
     const { pid, uid, jobId } = await approvedScriptProject("carousel");
     const r = await processCreativeJob(deps, await claim(jobId));
     assert.equal(r.version, 1);
@@ -122,9 +119,11 @@ test(
       sql<CreativeRow[]>`select * from public.creative_versions where project_id = ${pid}`,
     );
     assert.equal(cv.status, "in_review");
-    assert.match(cv.commit_sha, /^[0-9a-f]{40}$/);
-    assert.equal(cv.source_path, `projects/${pid}/v1`);
-    assert.equal(cv.repository_url, "https://github.com/example/content-creatives");
+    assert.equal(cv.commit_sha, null);
+    assert.equal(cv.repository_url, null);
+    const [slug] = await sql<{ slug: string }[]>`
+      select w.slug from public.content_projects p join public.workspaces w on w.id = p.workspace_id where p.id = ${pid}`;
+    assert.equal(cv.source_path, `clients/${slug!.slug}/creatives/${pid}/v1`);
     assert.equal(cv.generator, "template");
     assert.equal(cv.configuration.thumbnails.length, 3, "one thumbnail per slide");
     const project = await one(
@@ -132,19 +131,10 @@ test(
     );
     assert.equal(project.status, "creative_in_review");
 
-    // Traceability: the commit holds the source, without vendored binaries or tooling.
-    const files = await git(
-      [
-        "--git-dir",
-        join(root, "creatives.git"),
-        "ls-tree",
-        "-r",
-        "--name-only",
-        cv.commit_sha,
-        cv.source_path,
-      ],
-      root,
-    );
+    // Traceability: the saved folder holds the source, without vendored binaries or tooling.
+    const files = readdirSync(join(contentDir, cv.source_path), { recursive: true })
+      .map((f) => `/${String(f).replaceAll("\\", "/")}`)
+      .join("\n");
     assert.match(files, /\/index\.html$/m);
     assert.match(files, /\/spec\.js$/m);
     assert.doesNotMatch(files, /\/fonts\/|CLAUDE\.md|check\.mjs/);
@@ -153,7 +143,7 @@ test(
     assert.ok(uploads.has(`previews/${pid}/creative-v1/fonts/inter-700.woff2`));
     assert.ok(uploads.has(`previews/${pid}/creative-v1/_thumbs/slide-01.png`));
 
-    // Request changes → the revision job starts from v1's committed files.
+    // Request changes → the revision job starts from v1's saved files.
     const changes = await one(sql<{ a: { next_job_id: string } }[]>`
     select public.record_approval(${uid}, 'creative_version', ${cv.id}, 1, ${cv.content_hash}, 'changes_requested', 'More contrast') as a`);
     const r2 = await processCreativeJob(deps, await claim(changes.a.next_job_id));
@@ -165,7 +155,7 @@ test(
     );
     assert.equal(cv2.configuration.base_version, 1);
     assert.equal(cv2.revision_notes, "More contrast");
-    assert.notEqual(cv2.commit_sha, cv.commit_sha);
+    assert.notEqual(cv2.source_path, cv.source_path);
   },
 );
 

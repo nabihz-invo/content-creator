@@ -369,10 +369,12 @@ export function MediaPanel({ project }: { project: ContentProject }) {
               </div>
               <div className="flex items-center gap-1.5 text-xs text-muted-foreground" dir="auto">
                 <GitCommit className="size-3.5" />
-                {t("media.fromCreative", {
-                  n: current.configuration.creative_version ?? "?",
-                  sha: (current.configuration.commit_sha ?? "").slice(0, 10),
-                })}
+                {t("media.fromCreative", { n: current.configuration.creative_version ?? "?" })}
+                {current.configuration.commit_sha && (
+                  <span className="font-mono" dir="ltr">
+                    · {current.configuration.commit_sha.slice(0, 10)}
+                  </span>
+                )}
               </div>
               {current.manifest_hash && (
                 <div className="text-xs text-muted-foreground">

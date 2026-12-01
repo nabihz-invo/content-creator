@@ -4,7 +4,7 @@ Checklist every task touching the relevant area must satisfy. Reviewers: reject
 changes that violate any item.
 
 ## Secrets
-- Service-role key, AI keys, GitHub token, Telegram token, Buffer token: server
+- Service-role key, AI keys, Telegram token, Buffer token: server
   side only (Edge Function secrets, n8n credentials, worker env). See
   `ARCHITECTURE.md §6`.
 - Commit only `.env.example` with variable names. CI runs a secret scanner.
@@ -33,7 +33,7 @@ changes that violate any item.
 
 ## Generated code
 - Creative worker runs Claude Code in a disposable container/workdir with:
-  no Supabase/service credentials, network allowlist (Anthropic API, GitHub,
+  no Supabase/service credentials, network allowlist (Anthropic API,
   npm registry only), CPU/memory/time limits.
 - Before commit: static checks — no external URLs except allowlisted font/CDN
   hosts bundled locally, no `fetch`/`XMLHttpRequest`/`WebSocket`/`eval`/`import()`

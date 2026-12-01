@@ -1,67 +1,76 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { git } from "../src/exec.ts";
-import { ensureLocalRepo, gitSourceStore } from "../src/source-store.ts";
+import { localSourceStore, versionPath } from "../src/source-store.ts";
 
-test("versions are committed under projects/<id>/v<n>, concurrently, and checked out by SHA", async () => {
-  const root = mkdtempSync(join(tmpdir(), "cc-git-"));
-  const url = `file://${join(root, "creatives.git")}`;
-  await ensureLocalRepo(url, root);
-  const store = gitSourceStore(url);
-  const src = (marker: string) => {
-    const d = mkdtempSync(join(root, "src-"));
-    mkdirSync(join(d, "lib"));
-    writeFileSync(join(d, "index.html"), `<h1>${marker}</h1>`);
-    writeFileSync(join(d, "lib/runtime.js"), "export {}");
-    return d;
-  };
-  const a = src("A1");
-  const b = src("B1");
-  // Two projects pushing at the same time: one rebases and retries.
-  const [ca, cb] = await Promise.all([
-    store.commitVersion({
-      workDir: root,
-      files: ["index.html", "lib/runtime.js"],
-      sourceDir: a,
-      projectId: "pa",
-      version: 1,
-      message: "project pa creative v1",
-    }),
-    store.commitVersion({
-      workDir: root,
-      files: ["index.html"],
-      sourceDir: b,
-      projectId: "pb",
-      version: 1,
-      message: "project pb creative v1",
-    }),
-  ]);
-  assert.match(ca.sha, /^[0-9a-f]{40}$/);
-  assert.equal(ca.path, "projects/pa/v1");
-  assert.notEqual(ca.sha, cb.sha);
+const P1 = "11111111-1111-4111-8111-111111111111";
+const P2 = "22222222-2222-4222-8222-222222222222";
 
-  const log = await git(
-    ["--git-dir", join(root, "creatives.git"), "log", "--format=%s", "main"],
-    root,
-  );
-  assert.match(log, /project pa creative v1/);
-  assert.match(log, /project pb creative v1/);
+function src(root: string, marker: string) {
+  const d = mkdtempSync(join(root, "src-"));
+  mkdirSync(join(d, "lib"));
+  writeFileSync(join(d, "index.html"), `<h1>${marker}</h1>`);
+  writeFileSync(join(d, "lib/runtime.js"), "export {}");
+  writeFileSync(join(d, "not-kept.txt"), "scratch");
+  return d;
+}
 
-  const dest = join(root, "checkout");
-  await store.checkout({ workDir: root, sha: ca.sha, path: ca.path, dest });
-  assert.equal(readFileSync(join(dest, "index.html"), "utf8"), "<h1>A1</h1>");
-  assert.equal(readFileSync(join(dest, "lib/runtime.js"), "utf8"), "export {}");
+test("versions are saved under clients/<slug>/creatives/<project>/v<n> and loaded back", async () => {
+  const content = mkdtempSync(join(tmpdir(), "cc-src-"));
+  const store = localSourceStore(content);
+  const files = ["index.html", "lib/runtime.js"];
+
+  const a = await store.save({ files, sourceDir: src(content, "A1"), companySlug: "acme", projectId: P1, version: 1 });
+  const b = await store.save({ files, sourceDir: src(content, "B1"), companySlug: "beta-co", projectId: P2, version: 1 });
+  assert.equal(a.path, `clients/acme/creatives/${P1}/v1`);
+  assert.equal(b.path, `clients/beta-co/creatives/${P2}/v1`);
+  assert.ok(!existsSync(join(content, a.path, "not-kept.txt")), "only the listed files are kept");
+
+  const out = mkdtempSync(join(content, "out-"));
+  await store.load({ path: a.path, dest: out });
+  assert.equal(readFileSync(join(out, "index.html"), "utf8"), "<h1>A1</h1>");
+  assert.equal(readFileSync(join(out, "lib/runtime.js"), "utf8"), "export {}");
+
+  // A retried version replaces the failed attempt's folder; other versions are untouched.
+  await store.save({ files, sourceDir: src(content, "A1b"), companySlug: "acme", projectId: P1, version: 1 });
+  await store.save({ files, sourceDir: src(content, "A2"), companySlug: "acme", projectId: P1, version: 2 });
+  assert.equal(readFileSync(join(content, a.path, "index.html"), "utf8"), "<h1>A1b</h1>");
+  assert.equal(readFileSync(join(content, `clients/acme/creatives/${P1}/v2/index.html`), "utf8"), "<h1>A2</h1>");
 });
 
-test("the local repository is created even when the work directory does not exist yet", async () => {
-  const root = mkdtempSync(join(tmpdir(), "cc-git-"));
-  const url = `file://${join(root, "creatives.git")}`;
-  await ensureLocalRepo(url, join(root, "not-yet", "work"));
-  assert.equal(
-    await git(["rev-parse", "--abbrev-ref", "HEAD"], join(root, "creatives.git")),
-    "main",
+test("paths outside a company's folder are refused", async () => {
+  const content = mkdtempSync(join(tmpdir(), "cc-src-"));
+  const store = localSourceStore(content);
+  const dest = mkdtempSync(join(content, "out-"));
+  for (const path of [
+    `projects/${P1}/v1`, // the retired Git layout
+    `clients/acme/creatives/${P1}/v1/../../../beta-co/creatives/${P2}/v1`,
+    `clients/../acme/creatives/${P1}/v1`,
+    `clients/ACME/creatives/${P1}/v1`,
+    `/etc/passwd`,
+  ])
+    await assert.rejects(store.load({ path, dest }), /not a creative source path|outside/);
+  assert.throws(() => versionPath("../x", P1, 1));
+  assert.throws(() => versionPath("acme", "../../x", 1));
+  assert.throws(() => versionPath("acme", P1, 0));
+  await assert.rejects(store.load({ path: `clients/acme/creatives/${P1}/v9`, dest }), /missing/);
+});
+
+test("a company folder linked to another company's folder is refused", async (t) => {
+  const content = mkdtempSync(join(tmpdir(), "cc-src-"));
+  const store = localSourceStore(content);
+  await store.save({ files: ["index.html"], sourceDir: src(content, "B"), companySlug: "beta-co", projectId: P2, version: 1 });
+  mkdirSync(join(content, "clients/acme"), { recursive: true });
+  try {
+    symlinkSync(join(content, "clients/beta-co/creatives"), join(content, "clients/acme/creatives"), "junction");
+  } catch {
+    t.skip("cannot create links here");
+    return;
+  }
+  await assert.rejects(
+    store.load({ path: `clients/acme/creatives/${P2}/v1`, dest: mkdtempSync(join(content, "out-")) }),
+    /outside/,
   );
 });
