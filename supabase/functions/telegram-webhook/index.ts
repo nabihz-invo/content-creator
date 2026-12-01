@@ -1,6 +1,6 @@
 import { loadConfig } from "../_shared/config.ts";
 import { connect } from "../_shared/db.ts";
-import { n8nDispatcher } from "../_shared/n8n.ts";
+import { queueDispatcher } from "../_shared/dispatch.ts";
 import { supabaseStorage } from "../_shared/storage.ts";
 import { createTelegramHandler } from "./handler.ts";
 
@@ -9,7 +9,7 @@ const handler = createTelegramHandler({
   sql: connect(config.dbUrl),
   // Telegram requests carry no user JWT; identity comes from the linked profile.
   auth: { verify: () => Promise.resolve(null) },
-  dispatcher: n8nDispatcher(config.n8nBaseUrl, config.n8nWebhookSecret),
+  dispatcher: queueDispatcher(),
   storage: supabaseStorage(config.supabaseUrl, config.supabaseServiceRoleKey),
   config,
 });

@@ -1,5 +1,5 @@
 /**
- * Signed `notify` webhook to n8n (n8n/README.md "Calling convention"), so
+ * Signed `notify` webhook to n8n (retired, ADR-0014: leave N8N_BASE_URL unset), so
  * workers announce creative_ready / media_ready / needs_attention like the
  * Edge Functions do. A failed or unconfigured notification never fails a job.
  */

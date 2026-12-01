@@ -1,6 +1,6 @@
 import { assert, assertEquals, assertRejects } from "@std/assert";
 import { createApp } from "../api/app.ts";
-import { signBody } from "../_shared/n8n.ts";
+import { signBody } from "../_shared/dispatch.ts";
 import {
   assertPublicUrl,
   extractFromHtml,

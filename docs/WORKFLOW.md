@@ -10,7 +10,7 @@
 | 4 | `brief` | `questionnaire_answers`, `content_briefs` | blocks on missing required info |
 | 5 | `script` | `scripts` version | — |
 | 6 | `script_review` | `approvals` | **human approval** |
-| 7 | `creative` | `creative_versions` (+ GitHub commit, preview) | — |
+| 7 | `creative` | `creative_versions` (+ source folder, ADR-0012; stage not run since ADR-0014) | — |
 | 8 | `creative_review` | `approvals` | **human approval** |
 | 9 | `render` | `render_jobs`, `media_assets` | — |
 | 10 | `media_review` | `approvals` | **human approval** |
@@ -82,9 +82,12 @@ Phase 1–4 (initial release) stop at `ready_to_publish` with **manual
 download + publishing preparation**; automated `scheduled / publishing /
 published` arrive in Phase 6.
 
-## 4. n8n workflows
+## 4. Workflows
 
-Each workflow is a separate export in `n8n/workflows/`. Every workflow:
+n8n is retired (ADR-0010, ADR-0014): the job runner on the owner's PC picks up queued jobs and the
+`api` function runs each stage (`/internal/run-job`); the letters below are kept as names. E and F
+(creative and render workers) are not run any more; posts are HTML pages rendered locally. Every
+stage:
 starts from `{ job_id }`, loads state from Supabase, checks the job is still
 `queued`/`running` and the project is still in the expected status (otherwise
 exits quietly — idempotent), writes outputs via RPC, calls `complete_job` or
@@ -99,7 +102,7 @@ exits quietly — idempotent), writes outputs via RPC, calls `complete_job` or
 | E | Creative generation (folded into the creative worker, ADR-0007) | job `creative` | build `content-spec` → insert `creative_worker` job → (worker runs) → on completion: record creative version → `creative_in_review` → notify |
 | F | Rendering | job `render` | **Folded into the render worker + RPCs (ADR-0008):** creative approval → `queue_render()` → worker claims by output type → checkout at commit + hash check → render → validate → `save_render()` (media rows, manifest, `media_in_review`) → `media_ready` notification |
 | G | Publishing | job `publish` | validate package vs approval manifest → verify account → Buffer submit/schedule → store external IDs → status by provider response → notify |
-| R | Recovery cron | every 5 min | `recover_jobs()`; re-dispatch `n8n` jobs still `queued` > 2 min after `next_run_at` (lost dispatch); notify admin of `needs_attention` |
+| R | Recovery cron | every 5 min | `recover_jobs()`; the job runner calls `/internal/recover` every minute; notify admin of `needs_attention` |
 
 Retry policy: transient errors (HTTP 429/5xx, timeouts) → `fail_job(retryable=true)`
 with exponential backoff (1m, 5m, 25m); schema-invalid AI output → retry

@@ -1,6 +1,6 @@
 /**
  * Phase 2 endpoints (docs/API.md): analysis, AI configuration review/approval,
- * scripts, approvals, and the internal job runner used by n8n.
+ * scripts, approvals, and the internal endpoints of the job runner (ADR-0010).
  */
 import type { Context, Hono } from "hono";
 import { requireProjectRole, requireUser } from "../_shared/auth.ts";
@@ -8,13 +8,12 @@ import type { Deps } from "../_shared/deps.ts";
 import { ApiError } from "../_shared/errors.ts";
 import { EXECUTABLE_STAGES, recover, runJob } from "../_shared/executor.ts";
 import { withIdempotency } from "../_shared/idempotency.ts";
-import { STAGE_WORKFLOW, verifySignature } from "../_shared/n8n.ts";
+import { STAGE_WORKFLOW, verifySignature } from "../_shared/dispatch.ts";
 import { enforceRateLimit } from "../_shared/ratelimit.ts";
 import { purgeStorage } from "../_shared/storage-cleanup.ts";
 import { schemaErrors, validate } from "../_shared/validate.ts";
 import { type Brief, SCRIPT_SCHEMAS, type Script } from "../_shared/vendor/src/ai-schemas.ts";
 import { contentHash } from "../_shared/vendor/src/hash.ts";
-import { signPreviewToken } from "../_shared/vendor/src/preview-token.ts";
 import { checkScript } from "../_shared/vendor/src/pipeline.ts";
 import {
   type Answers,
@@ -61,7 +60,7 @@ async function signedBody(c: Context, secret: string | null): Promise<Record<str
 export function registerPipelineRoutes(app: Hono, deps: Deps) {
   const { sql } = deps;
 
-  /** Hands n8n-run jobs to n8n; worker jobs (creative, render) are claimed from the queue by their workers. */
+  /** Jobs stay queued: the job runner on the owner's PC picks them up (ADR-0014). */
   async function dispatchJob(jobId: string | null | undefined, projectId: string) {
     if (!jobId) return;
     const [j] = await sql<
@@ -206,29 +205,7 @@ export function registerPipelineRoutes(app: Hono, deps: Deps) {
     return c.json(r, 201);
   });
 
-  // GET /api/creative-versions/:id/preview — short-lived link on the isolated preview origin
-  app.get("/creative-versions/:id/preview", async (c) => {
-    const userId = await requireUser(c.req.raw, deps.auth);
-    const id = c.req.param("id") ?? "";
-    if (!UUID.test(id)) throw new ApiError("not_found", "creative version not found");
-    const [cv] = await sql<{ project_id: string; preview_path: string | null }[]>`
-      select project_id, preview_path from public.creative_versions where id = ${id}`;
-    if (!cv?.preview_path) throw new ApiError("not_found", "creative version not found");
-    await requireProjectRole(sql, userId, cv.project_id, ["admin", "editor", "reviewer"]);
-    const origin = deps.config.previewOrigin;
-    const secret = deps.config.previewSigningSecret;
-    if (!origin || !secret) throw new ApiError("internal", "preview origin is not configured");
-    const expires = Math.floor(Date.now() / 1000) + 30 * 60;
-    const token = await signPreviewToken(secret, { p: cv.preview_path, e: expires });
-    const base = `${origin.replace(/\/$/, "")}/p/${token}/`;
-    return c.json({
-      url: `${base}index.html`,
-      base,
-      expires_at: new Date(expires * 1000).toISOString(),
-    });
-  });
-
-  // POST /api/internal/run-job — n8n delivers a job id (HMAC-signed)
+  // POST /api/internal/run-job — the job runner delivers a job id (HMAC-signed)
   app.post("/internal/run-job", async (c) => {
     const payload = await signedBody(c, deps.config.n8nWebhookSecret);
     const jobId = String(payload.job_id ?? "");

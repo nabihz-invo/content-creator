@@ -3,7 +3,7 @@
 ## 1. Principles
 
 1. **Supabase owns state.** Every project, version, job, approval, and event is
-   a Postgres row. Anything else (n8n execution history, worker logs, Git) is
+   a Postgres row. Anything else (job runner logs, worker logs, local files) is
    secondary and reconstructible from the database.
 2. **Stages are small, durable steps.** Each stage reads its inputs from the
    database, writes a new versioned output, and moves the project to the next
@@ -16,35 +16,29 @@
 
 ## 2. Component diagram
 
+Since ADR-0010 and ADR-0014 the pipeline runs on the owner's PC; n8n, the preview origin and the
+creative/render worker stages are retired. Posts are HTML pages (P5-T25), reviewed in the CRM's
+sandboxed frame and rendered locally.
+
 ```
-              ┌────────────────────────────── Users ─────────────────────────────┐
-              │                                                                   │
-        Telegram bot                     CRM (Vite / React)             Isolated preview origin
-              │                          │  supabase-js (anon key + JWT)        (sandboxed iframe)
-              ▼                          ▼                                       ▲
-   ┌──────────────────────────────── Supabase ───────────────────────────────┐  │
-   │  Edge Functions (/api/*)  ── validate, authorize, write rows, enqueue   │  │
-   │  Postgres (system of record, RLS)  ◄── workflow_jobs / render_jobs queue│  │
-   │  Storage buckets: brand-assets, imports, previews, media                │──┘
-   │  Auth (users, roles)                                                    │
-   └───────────┬──────────────────────────────▲──────────────────────────────┘
-               │ signed webhook (job id)       │ service-role writes / RPC
-               ▼                               │
-        ┌───────────── n8n (self-hosted) ──────┴─────┐
-        │ Workflows A–G: intake, analyze, answers,   │──► AI model APIs (analysis,
-        │ script, creative, render, publish          │     questionnaire, brief, script)
-        │ notifications (Telegram), retries          │──► Buffer API (publishing)
-        └───────┬────────────────────────┬───────────┘
-                │ enqueue job row         │ enqueue job row
-                ▼                         ▼
-     ┌──────── creative-worker ───────┐  ┌──────── render-worker ────────┐
-     │ claims job (SKIP LOCKED)       │  │ claims job (SKIP LOCKED)      │
-     │ isolated workdir               │  │ Playwright + FFmpeg           │
-     │ Claude Code ← content-spec     │  │ restricted network, temp disk │
-     │ lint/validate, save, preview   │  │ validate, checksum, upload    │
-     └──────────┬─────────────────────┘  └───────────────────────────────┘
-                ▼
-       This PC: content/clients/<company>/creatives/<project>/v<n>/ (ADR-0012)
+        Telegram bot            CRM (Vite / React, sandboxed srcdoc frames for posts)
+              │                 │  supabase-js (anon key + JWT) · /api/* · signed R2 links
+              ▼                 ▼
+   ┌──────────────────────────── Supabase ─────────────────────────────┐
+   │  Edge Functions (/api/*)  ── validate, authorize, write rows,       │
+   │                              enqueue; sign R2 links (ADR-0013)      │
+   │  Postgres (system of record, RLS) ◄── workflow_jobs queue           │
+   │  Auth (users, roles)                                                │
+   └──────────▲───────────────────────────────────▲─────────────────────┘
+              │ /internal/run-job, /recover        │ service role (scripts)
+              │ (HMAC-signed)                      │
+   ┌──────────┴─────────── owner's PC ───────────────┴──────────────────┐
+   │  job runner (workers/job-runner): picks up queued AI jobs,          │
+   │    answers model requests with Claude Code (ADR-0011)               │
+   │  content/: post sources, brand kits, clients/<company>/…            │
+   │  scripts/html/publish-html.mjs → CRM · render-approved.mjs → PNG/MP4│
+   │  scripts/r2/r2.mjs ↔ Cloudflare R2 (company files, ADR-0013)        │
+   └─────────────────────────────────────────────────────────────────────┘
 ```
 
 ## 3. Repository layout
@@ -70,21 +64,17 @@ This repository is a monorepo. Paths are fixed so agents can find things.
 │   ├── config.toml
 │   ├── migrations/               timestamped SQL: tables, enums, indexes, RLS, RPCs
 │   ├── functions/                Edge Functions (ADR-0005)
-│   │   ├── _shared/              auth, db, validation, idempotency, rate limit, n8n client,
+│   │   ├── _shared/              auth, db, validation, idempotency, rate limit, job dispatch,
 │   │   │                         intake, csv-import, url-extract, vendor/ (synced from packages/shared)
 │   │   ├── api/                  Hono router for every /api/* endpoint (app.ts + index.ts)
 │   │   ├── telegram-webhook/     Telegram intake with inline replies
 │   │   └── tests/                Deno tests against the local database
 │   ├── seed.sql                  demo brand + admin role
 │   └── tests/                    pgTAP tests for RLS, constraints, state transitions
-├── n8n/
-│   ├── workflows/                A-intake.json … G-publishing.json (exported)
-│   ├── prompts/ → packages/shared/prompts
-│   └── README.md                 import instructions, required credentials (names only)
 ├── workers/
-│   ├── common/                   job claim/heartbeat/complete, storage upload, logger
-│   ├── creative-worker/          Claude Code generation worker
-│   └── render-worker/            Playwright + FFmpeg render worker (Dockerfile)
+│   ├── job-runner/               picks up queued AI jobs on the owner's PC (ADR-0010)
+│   ├── creative-worker/          Claude Code generation worker (not run since ADR-0014)
+│   └── render-worker/            studio renderer; the job loop is not run since ADR-0014
 ├── packages/
 │   └── shared/
 │       ├── schemas/              JSON Schemas (analysis, questionnaire, answers,
@@ -127,46 +117,36 @@ record it, and the render refuses a folder whose hash changed. See
 2. The Edge Function authenticates the user, validates the payload against
    `packages/shared/schemas`, checks the transition is allowed, writes rows in
    one transaction (including a `workflow_jobs` row with an
-   `idempotency_key`), writes a `workflow_events` row, and calls the matching
-   n8n webhook with `{ job_id }` signed by an HMAC shared secret.
-3. **n8n** loads the job and the inputs it references, does the stage work
-   (AI calls, URL fetch, Buffer), and writes outputs back through Supabase RPCs
-   using the service role. Long-running work (creative generation, rendering)
-   is handed to a worker by inserting a job row.
-4. **Workers** poll Postgres with `claim_job(kind, worker_id)` (uses
-   `FOR UPDATE SKIP LOCKED` + lease timeout), heartbeat while running, then
-   call `complete_job` / `fail_job`. Completion fires a DB webhook back to
-   n8n, which runs the post-processing / notification steps.
-5. A **recovery cron** (n8n schedule) requeues jobs whose lease expired and
-   escalates jobs that exceeded `max_attempts` to `needs_attention`.
+   `idempotency_key`) and a `workflow_events` row. The job stays `queued`.
+3. The **job runner** on the owner's PC polls the queue and hands each AI job
+   to `POST /api/internal/run-job` (HMAC-signed, `N8N_WEBHOOK_SECRET`); the
+   `api` function runs the stage (AI calls through Claude Code, ADR-0011, or
+   the API key) and writes outputs through RPCs.
+4. Every minute the runner calls `/internal/recover`, which requeues jobs
+   whose lease expired and escalates jobs that exceeded `max_attempts` to
+   `needs_attention`.
 
 See `docs/adr/0003-job-queue.md`.
 
 ## 5. Preview isolation
 
-- Previews are static files (HTML + assets, or rendered PNG/MP4) uploaded to the
-  `previews` bucket and served from a **different origin** than the CRM (a
-  dedicated preview domain or the Storage public URL domain — never the CRM
-  domain).
-- The CRM embeds them with
-  `<iframe sandbox="allow-scripts" referrerpolicy="no-referrer">` — **no**
-  `allow-same-origin`, no `allow-top-navigation`, no `allow-forms`.
-- Preview responses carry a strict CSP: `default-src 'self' data: blob:;
-  connect-src 'none'` (fonts/assets bundled), so generated code cannot call out.
+- HTML posts are shown in the CRM as `<iframe sandbox="allow-scripts" srcdoc=…>`
+  (`SandboxedPreview`): **no** `allow-same-origin`, so the page gets an opaque
+  origin and can't reach the CRM's document, storage or session.
 - The CRM never `eval`s or injects generated HTML into its own DOM.
-
-See `docs/adr/0004-preview-isolation.md`.
+- The separate preview origin of ADR-0004 was retired with the creative worker
+  stage (ADR-0014).
 
 ## 6. Environments and secrets
 
 | Secret | Lives in | Never in |
 |--------|----------|----------|
 | Supabase anon key | CRM env (public by design) | — |
-| Supabase service-role key | Edge Function secrets, n8n credentials, worker env | browser, creatives, git |
-| n8n webhook HMAC secret | Edge Function secrets, n8n | browser |
-| AI model API keys | n8n credentials | everywhere else |
+| Supabase service-role key | Edge Function secrets, `workers/.env` on the owner's PC | browser, creatives, git |
+| Job runner HMAC secret (`N8N_WEBHOOK_SECRET`) | Edge Function secrets, `workers/.env` | browser |
+| AI model API keys / Claude Code token | Edge Function secrets, `workers/.env` | everywhere else |
 | Anthropic key for Claude Code | creative-worker env only | generated workspace env |
-| Telegram bot token + webhook secret | n8n / Edge Function secrets | browser |
-| Buffer token | n8n credentials | browser |
+| Telegram bot token + webhook secret | Edge Function secrets | browser |
+| R2 keys (ADR-0013) | Edge Function secrets, `workers/.env` | browser, git |
 
 Each component ships an `.env.example` listing variable **names** only.

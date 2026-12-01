@@ -436,12 +436,11 @@ export const ar: Record<MessageKey, string> = {
   "common.confirm": "تأكيد",
   "creative.building": "يجري بناء التصميم…",
   "creative.buildingBody":
-    "يجهّز منفّذ التصميم مساحة العمل ويولّد الشيفرة ويفحصها ويلتقط الصور ويحفظها في Git.",
-  "creative.preview": "معاينة مباشرة",
+    "يجهّز منفّذ التصميم مساحة العمل ويولّد الشيفرة ويفحصها ويلتقط الصور ويحفظها في مجلد الشركة.",
+  "creative.preview": "التصميم",
   "creative.previewNote":
-    "تعمل في بيئة معزولة على نطاق منفصل — لا يمكنها الوصول إلى النظام أو الشبكة.",
+    "فحصه منفّذ التصميم قبل حفظه؛ ولا تعمل الشيفرة المولَّدة داخل النظام نفسه.",
   "creative.slide": "الشريحة {n}",
-  "creative.replay": "إعادة التشغيل",
   "creative.stills": "لقطات",
   "creative.details": "التفاصيل",
   "creative.generator": "المولّد",
@@ -462,7 +461,7 @@ export const ar: Record<MessageKey, string> = {
   "creative.empty": "يظهر التصميم بعد اعتماد النص.",
   "creative.rendering": "تم الاعتماد — يجري تصيير الملفات النهائية. تابعها في تبويب الملفات.",
   "creative.version": "الإصدار {n}",
-  "creative.previewError": "تعذّر تحميل المعاينة.",
+  "creative.previewRetired": "توقّفت المعاينة المباشرة. تُصنع المنشورات الآن كصفحات HTML، والصور أدناه هي ما أنتجه هذا الإصدار.",
   "creative.status.generating": "قيد التوليد",
   "creative.status.in_review": "قيد المراجعة",
   "creative.status.changes_requested": "طُلبت تعديلات",
@@ -479,7 +478,7 @@ export const ar: Record<MessageKey, string> = {
   "media.queued": "بانتظار عامل التصيير…",
   "media.rendering": "جارٍ تصيير الملفات النهائية… {progress}٪",
   "media.renderingBody":
-    "يُستخرج التصميم المعتمد من Git عند نفس الإصدار، ويُتحقق منه، ثم يُصيَّر بالحجم الكامل مع إيقاف الشبكة.",
+    "يُحمَّل التصميم المعتمد من مجلده المحفوظ ويُطابَق مع البصمة المعتمدة، ثم يُصيَّر بالحجم الكامل مع إيقاف الشبكة.",
   "media.videoLater":
     "تصيير الفيديو (MP4) يأتي في المرحلة 5. مهمة التصيير في الانتظار وستعمل عند تشغيل مُصيِّر الفيديو.",
   "media.failed": "فشل التصيير",
@@ -578,7 +577,7 @@ export const ar: Record<MessageKey, string> = {
   "monitor.retried": "أُعيدت المهمة إلى الانتظار",
   "monitor.cancelled": "أُلغيت المهمة",
   "monitor.adminOnly": "إعادة المحاولة والإلغاء للمسؤولين فقط.",
-  "monitor.kind.n8n": "n8n",
+  "monitor.kind.n8n": "مرحلة ذكاء اصطناعي",
   "monitor.kind.creative_worker": "عامل التصميم",
   "monitor.kind.render_worker": "عامل التصيير",
   "monitor.kind.publish": "الناشر",

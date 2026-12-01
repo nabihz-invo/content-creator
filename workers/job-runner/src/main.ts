@@ -1,7 +1,7 @@
 /**
  * Job runner (ADR-0010): stands in for n8n. The `api` Edge Function can't reach this machine,
  * so instead of waiting for webhooks it picks up queued AI jobs (analysis, brief, script) and
- * hands each to `POST /internal/run-job`, signed like n8n (n8n/README.md "Calling convention").
+ * hands each to `POST /internal/run-job`, HMAC-signed (convention in supabase/functions/_shared/dispatch.ts).
  * Every minute it calls `/internal/recover` (expired leases, escalation, storage cleanup).
  * With the Claude Code relay (ADR-0011) it also answers the stages' model requests with Claude Code
  * on this PC. Creative and render jobs are claimed by their own workers.

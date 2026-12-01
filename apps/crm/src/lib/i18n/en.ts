@@ -437,12 +437,11 @@ export const en = {
   "common.confirm": "Confirm",
   "creative.building": "Building the creative…",
   "creative.buildingBody":
-    "The creative worker assembles the workspace, generates the source, checks it, renders stills and commits it to Git.",
-  "creative.preview": "Live preview",
+    "The creative worker assembles the workspace, generates the source, checks it, renders stills and saves it in the company's folder.",
+  "creative.preview": "Creative",
   "creative.previewNote":
-    "Runs in an isolated sandbox on a separate origin — it cannot reach the CRM or the network.",
+    "Checked by the creative worker before it was saved; generated code never runs in the CRM itself.",
   "creative.slide": "Slide {n}",
-  "creative.replay": "Replay",
   "creative.stills": "Stills",
   "creative.details": "Details",
   "creative.generator": "Generator",
@@ -465,7 +464,7 @@ export const en = {
   "creative.rendering":
     "Approved — the final files are being rendered. Follow them in the Media tab.",
   "creative.version": "Version {n}",
-  "creative.previewError": "The preview could not be loaded.",
+  "creative.previewRetired": "The live preview was retired. Posts are now made as HTML pages; the stills below are what this version produced.",
   "creative.status.generating": "Generating",
   "creative.status.in_review": "In review",
   "creative.status.changes_requested": "Changes requested",
@@ -482,7 +481,7 @@ export const en = {
   "media.queued": "Waiting for the render worker…",
   "media.rendering": "Rendering final files… {progress}%",
   "media.renderingBody":
-    "The approved creative is checked out from Git at its exact commit, verified, and rendered at full size with the network off.",
+    "The approved creative is loaded from its saved folder, checked against its approved hash, and rendered at full size with the network off.",
   "media.videoLater":
     "Video rendering (MP4) arrives in Phase 5. The render job is queued and will run once the video renderer is deployed.",
   "media.failed": "Rendering failed",
@@ -584,7 +583,7 @@ export const en = {
   "monitor.retried": "Job queued again",
   "monitor.cancelled": "Job cancelled",
   "monitor.adminOnly": "Only admins can retry or cancel jobs.",
-  "monitor.kind.n8n": "n8n",
+  "monitor.kind.n8n": "AI stage",
   "monitor.kind.creative_worker": "Creative worker",
   "monitor.kind.render_worker": "Render worker",
   "monitor.kind.publish": "Publisher",

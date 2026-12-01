@@ -5,7 +5,7 @@ changes that violate any item.
 
 ## Secrets
 - Service-role key, AI keys, Telegram token, Buffer token: server
-  side only (Edge Function secrets, n8n credentials, worker env). See
+  side only (Edge Function secrets, worker env). See
   `ARCHITECTURE.md §6`.
 - Commit only `.env.example` with variable names. CI runs a secret scanner.
 - Creative workspaces are created with an **empty environment** — Claude Code's

@@ -20,9 +20,8 @@ pnpm lint && pnpm format:check && pnpm typecheck && pnpm test
 | Shared + CRM unit tests | `pnpm test` | status machine, hashing, TS↔SQL transition sync, edge vendor sync, i18n parity, CSV mapping, UI helpers |
 | Database (pgTAP) | `pnpm db:test` | migrations apply cleanly; RLS matrix; status machine; job queue; immutability; RPCs |
 | Edge Functions | `cd supabase/functions && deno task check && deno task test` | typecheck + lint; handlers against the real schema (needs a DB on :54322 — run `pnpm db:reset` or the stack first) |
-| Creative worker | `pnpm --filter @cc/creative-worker test` · `test:render` · `test:integration` | validator + generator contract + git store · every template × style × language in headless Chromium (offline) · full jobs (spec → git commit → preview upload → `save_creative_version`, revision from v1) against the DB on :54322 |
+| Creative worker | `pnpm --filter @cc/creative-worker test` · `test:render` · `test:integration` | validator + generator contract + source folders · every template × style × language in headless Chromium (offline) · full jobs (spec → source folder → preview upload → `save_creative_version`, revision from v1) against the DB on :54322 |
 | Render worker | `pnpm --filter @cc/render-worker test` · `test:integration` | PNG decoder + render validation · real jobs: creative → approval → render (Chromium, network off) → manifest; tampered source refused |
-| Preview server | `pnpm --filter @cc/preview-server test` | signed tokens (expired / forged / out-of-prefix refused), CSP, CORS, no cookies |
 | End-to-end | see below | the CRM in a real browser against the full local stack |
 
 After changing `packages/shared/src` or `packages/shared/schemas`, run
@@ -43,7 +42,7 @@ pnpm dev:crm             # http://localhost:5173
 pnpm stack:down
 ```
 
-The stack includes `n8n-shim.mjs` (stands in for n8n), so ideas flow through
+The stack includes the job runner (`workers/job-runner`), so ideas flow through
 analysis → configuration review → brief → script on their own. AI runs with
 the deterministic fake provider by default; to use Claude:
 
@@ -51,14 +50,8 @@ the deterministic fake provider by default; to use Claude:
 AI_PROVIDER=anthropic ANTHROPIC_API_KEY=sk-ant-... pnpm stack:up
 ```
 
-Phase 3–4 services also start: the **render worker** (PNG + carousel; see
-`workers/render-worker/README.md`), the **creative worker** (generator `template` by
-default; set `CREATIVE_GENERATOR=claude-code ANTHROPIC_API_KEY=...` with the
-`claude` CLI installed to let Claude Code write the creative) and the
-**preview origin** on `:54400`. Creative source is saved under
-`content/clients/<company slug>/creatives/<project>/v<n>/` (ADR-0012).
-Playwright for thumbnails is resolved from `NODE_PATH` (defaults to
-`npm root -g`). See `workers/creative-worker/README.md`.
+The creative worker, render worker and preview origin no longer start (P8-T03, ADR-0014); their
+code and tests remain under `workers/` (source folders: ADR-0012).
 
 Notifications are written to `tmp/local-stack/notifications.log`.
 Regenerate prompt examples: `node --experimental-strip-types scripts/examples/render-prompts.ts`.
@@ -105,7 +98,7 @@ TELEGRAM_BOT_TOKEN=... TELEGRAM_WEBHOOK_SECRET=... SUPABASE_URL=https://<ref>.su
 
 ## Deploying (hosted Supabase)
 
-Full guide (workers, preview origin): `DEPLOYMENT.md`.
+Full guide (job runner, R2, Edge Functions): `DEPLOYMENT.md`.
 
 ```bash
 npx supabase link --project-ref <ref>

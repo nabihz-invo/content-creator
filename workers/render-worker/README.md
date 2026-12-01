@@ -39,11 +39,11 @@ pnpm --filter @cc/render-worker test:integration   # real jobs against the DB on
 | `RENDER_MIN_LUMA_STDDEV` | 2 | Below this a frame counts as blank |
 | `RENDER_CONCURRENCY` | 1 | Jobs rendered in parallel by one process |
 | `LEASE_S`, `POLL_MS` | 120 / 3000 | Queue timing |
-| `N8N_BASE_URL`, `N8N_WEBHOOK_SECRET` | — | `media_ready` / `needs_attention` notifications |
+| `N8N_BASE_URL`, `N8N_WEBHOOK_SECRET` | — | n8n notifications; n8n is retired (ADR-0014), leave unset |
 
 ## Isolation
 
-`Dockerfile` builds a non-root image with Chromium (Playwright) and FFmpeg.
+Not run since ADR-0014 (no container; renders are local with `scripts/html/render-approved.mjs`).
 Run it with CPU/memory limits, a read-only root filesystem plus a tmpfs work
 directory, and **egress only to the Supabase project and GitHub**. Inside,
 the browser can reach nothing but the job's own static server.

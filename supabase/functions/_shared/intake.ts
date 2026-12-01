@@ -4,7 +4,7 @@
  */
 import type { Sql } from "./db.ts";
 import { fromDbError } from "./errors.ts";
-import type { Dispatcher } from "./n8n.ts";
+import type { Dispatcher } from "./dispatch.ts";
 import { cleanText } from "./sanitize.ts";
 import { validate } from "./validate.ts";
 import { dedupeHash } from "./vendor/src/hash.ts";

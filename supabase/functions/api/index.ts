@@ -1,7 +1,7 @@
 import { supabaseAuthVerifier } from "../_shared/auth.ts";
 import { loadConfig } from "../_shared/config.ts";
 import { connect } from "../_shared/db.ts";
-import { n8nDispatcher } from "../_shared/n8n.ts";
+import { queueDispatcher } from "../_shared/dispatch.ts";
 import { sdkTransport } from "../_shared/llm.ts";
 import { r2 } from "../_shared/r2.ts";
 import { relayTransport } from "../_shared/relay.ts";
@@ -31,7 +31,7 @@ const app = createApp({
   background: edgeRuntime ? (p) => edgeRuntime.waitUntil(p) : undefined,
   sql,
   auth: supabaseAuthVerifier(config.supabaseUrl, config.supabaseAnonKey),
-  dispatcher: n8nDispatcher(config.n8nBaseUrl, config.n8nWebhookSecret),
+  dispatcher: queueDispatcher(),
   storage: supabaseStorage(config.supabaseUrl, config.supabaseServiceRoleKey),
   users: supabaseUsers(config.supabaseUrl, config.supabaseServiceRoleKey),
   r2: config.r2 ? r2(config.r2) : undefined,

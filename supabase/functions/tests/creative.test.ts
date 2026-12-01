@@ -1,7 +1,6 @@
-import { assert, assertEquals } from "@std/assert";
+import { assertEquals } from "@std/assert";
 import { createApp } from "../api/app.ts";
-import { verifyPreviewToken } from "../_shared/vendor/src/preview-token.ts";
-import { addMember, authed, createUser, makeDeps, PREVIEW_SECRET, sql } from "./helpers.ts";
+import { addMember, authed, createUser, makeDeps, sql } from "./helpers.ts";
 
 const BASE = "http://localhost/api";
 
@@ -35,28 +34,14 @@ async function creativeInReview() {
   return { owner, pid, cvId: cv.creative_version_id };
 }
 
-Deno.test("creative preview links and approvals", async (t) => {
+Deno.test("creative approvals", async (t) => {
   const app = createApp(makeDeps());
   const { owner, pid, cvId } = await creativeInReview();
 
-  await t.step(
-    "members get a short-lived link on the preview origin, scoped to this version",
-    async () => {
-      const res = await app.request(`${BASE}/creative-versions/${cvId}/preview`, authed(owner.id));
-      assertEquals(res.status, 200);
-      const body = await res.json();
-      assert(body.url.startsWith("https://preview.test/p/"));
-      const token = body.url.split("/p/")[1].split("/")[0];
-      const claims = await verifyPreviewToken(PREVIEW_SECRET, token);
-      assertEquals(claims?.p, `${pid}/creative-v1/`);
-      assert(claims!.e - Date.now() / 1000 <= 30 * 60 + 5, "expires within 30 minutes");
-    },
-  );
-
-  await t.step("outsiders cannot get a link", async () => {
-    const outsider = await createUser("cr-out");
-    const res = await app.request(`${BASE}/creative-versions/${cvId}/preview`, authed(outsider.id));
+  await t.step("the preview origin is retired (P8-T03): no preview links", async () => {
+    const res = await app.request(`${BASE}/creative-versions/${cvId}/preview`, authed(owner.id));
     assertEquals(res.status, 404);
+    await res.body?.cancel();
   });
 
   await t.step(

@@ -2,12 +2,12 @@
  * Runs one pipeline job (analysis, brief, or script) end to end:
  * claim → load inputs from Postgres → AI stage → deterministic post-processing
  * → atomic save_* RPC (which completes the job) → dispatch the next job.
- * Delivered by n8n through /api/internal/run-job; safe to deliver twice.
+ * Delivered by the job runner through /api/internal/run-job; safe to deliver twice.
  */
 import type { Sql } from "./db.ts";
 import { LlmError } from "./llm.ts";
-import type { Dispatcher } from "./n8n.ts";
-import { STAGE_WORKFLOW } from "./n8n.ts";
+import type { Dispatcher } from "./dispatch.ts";
+import { STAGE_WORKFLOW } from "./dispatch.ts";
 import { AiDeferred, jobContext } from "./relay.ts";
 import type { StageAi, StageOverrides } from "./stage-ai.ts";
 import { defaultNet, fetchAndExtract, type Net } from "./url-extract.ts";

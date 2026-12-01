@@ -31,7 +31,7 @@ Quick start: [`docs/DEVELOPMENT.md`](./docs/DEVELOPMENT.md).
 |-------|-----------|
 | CRM frontend | Vite, React, TypeScript, shadcn/ui, Supabase client (RTL-ready) |
 | System of record | Supabase Postgres, Auth, Storage, RLS, Edge Functions |
-| Orchestration | Self-hosted n8n (webhooks, Telegram, AI calls, schedules, retries) |
+| Orchestration | Job queue in Postgres + the job runner on the owner's PC (ADR-0010, ADR-0014) |
 | Creative generation | Claude Code in an isolated worker, source saved per company on the PC |
 | Rendering | Node.js worker with Playwright + FFmpeg |
 | Publishing | Buffer API first, direct platform APIs later, manual fallback |
@@ -43,7 +43,7 @@ Quick start: [`docs/DEVELOPMENT.md`](./docs/DEVELOPMENT.md).
 - [`docs/BLUEPRINT.md`](./docs/BLUEPRINT.md) — full product specification
 - [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) — system design and repo layout
 - [`docs/DATA_MODEL.md`](./docs/DATA_MODEL.md) — database schema
-- [`docs/WORKFLOW.md`](./docs/WORKFLOW.md) — stage state machine and n8n workflows
+- [`docs/WORKFLOW.md`](./docs/WORKFLOW.md) — stage state machine and workflows
 - [`docs/CONTRACTS.md`](./docs/CONTRACTS.md) — JSON contracts
 - [`docs/API.md`](./docs/API.md) — backend endpoints
 - [`docs/SECURITY.md`](./docs/SECURITY.md) — security and reliability rules

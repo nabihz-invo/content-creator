@@ -1,7 +1,11 @@
 /**
- * Signed job dispatch to n8n (n8n/README.md "Calling convention").
- * Dispatch failures never fail the request: the job row is durable and
- * Workflow R re-dispatches queued jobs that were not picked up.
+ * Job hand-over and the signed calls of the job runner (ADR-0010, ADR-0014).
+ * n8n is retired: a queued job stays in workflow_jobs and the job runner on the owner's PC picks
+ * it up and calls /internal/run-job, signed with N8N_WEBHOOK_SECRET (name kept from n8n days; the
+ * job kind 'n8n' likewise means "run by the api function"). Notifications are not sent anywhere.
+ *
+ * Calling convention: body = JSON, headers x-cc-timestamp (unix seconds) and
+ * x-cc-signature = "sha256=" + hex HMAC-SHA256(secret, `${timestamp}.${body}`), within 5 minutes.
  */
 
 export interface JobRef {
@@ -49,37 +53,16 @@ export async function verifySignature(
   return diff === 0;
 }
 
-export function n8nDispatcher(baseUrl: string | null, secret: string | null): Dispatcher {
+/** Leaves jobs queued for the job runner (nothing to push to). */
+export function queueDispatcher(): Dispatcher {
   return {
-    async dispatch(workflow, job) {
-      if (!baseUrl || !secret) {
-        console.warn(`n8n not configured; job ${job.job_id} stays queued`);
-        return false;
-      }
-      const body = JSON.stringify(job);
-      const ts = Math.floor(Date.now() / 1000);
-      try {
-        const res = await fetch(`${baseUrl.replace(/\/$/, "")}/webhook/cc/${workflow}`, {
-          method: "POST",
-          headers: {
-            "content-type": "application/json",
-            "x-cc-timestamp": String(ts),
-            "x-cc-signature": `sha256=${await signBody(secret, ts, body)}`,
-          },
-          body,
-          signal: AbortSignal.timeout(5000),
-        });
-        if (!res.ok) console.warn(`n8n dispatch ${workflow} → ${res.status}`);
-        return res.ok;
-      } catch (err) {
-        console.warn(`n8n dispatch ${workflow} failed`, err);
-        return false;
-      }
+    dispatch() {
+      return Promise.resolve(false);
     },
   };
 }
 
-/** Maps pipeline stages to n8n workflow slugs. */
+/** Pipeline stage → workflow slug (kept in job references and the monitor). */
 export const STAGE_WORKFLOW: Record<string, string> = {
   analysis: "analyze",
   questionnaire: "analyze",

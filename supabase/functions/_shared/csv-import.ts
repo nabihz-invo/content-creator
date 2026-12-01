@@ -7,7 +7,7 @@ import { parse } from "@std/csv";
 import type { Sql } from "./db.ts";
 import { ApiError } from "./errors.ts";
 import { type IntakeRecord, intakeIdea, normalizeRecord } from "./intake.ts";
-import type { Dispatcher } from "./n8n.ts";
+import type { Dispatcher } from "./dispatch.ts";
 import { stripFormula } from "./sanitize.ts";
 import { formatErrors, validate } from "./validate.ts";
 import { dedupeHash } from "./vendor/src/hash.ts";

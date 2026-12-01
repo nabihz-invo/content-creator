@@ -16,7 +16,7 @@ import type { Deps } from "../_shared/deps.ts";
 import { ApiError, fromDbError } from "../_shared/errors.ts";
 import { withIdempotency } from "../_shared/idempotency.ts";
 import { intakeIdea } from "../_shared/intake.ts";
-import { verifySignature } from "../_shared/n8n.ts";
+import { verifySignature } from "../_shared/dispatch.ts";
 import { enforceRateLimit } from "../_shared/ratelimit.ts";
 import { defaultNet, fetchAndExtract } from "../_shared/url-extract.ts";
 import { validate } from "../_shared/validate.ts";
@@ -195,7 +195,7 @@ export function createApp(deps: Deps) {
     });
   });
 
-  // POST /api/internal/url-extract — called by n8n Workflow B (HMAC-signed)
+  // POST /api/internal/url-extract — signed internal call (HMAC, N8N_WEBHOOK_SECRET)
   app.post("/internal/url-extract", async (c) => {
     const raw = await c.req.text();
     const secret = deps.config.n8nWebhookSecret;

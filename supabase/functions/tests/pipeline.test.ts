@@ -1,6 +1,6 @@
 import { assert, assertEquals } from "@std/assert";
 import { createApp } from "../api/app.ts";
-import { signBody } from "../_shared/n8n.ts";
+import { signBody } from "../_shared/dispatch.ts";
 import type { Questionnaire } from "../_shared/vendor/src/questionnaire.ts";
 import { suggestedAnswers } from "../_shared/vendor/src/questionnaire.ts";
 import { addMember, authed, createUser, makeDeps, N8N_SECRET, sql, unique } from "./helpers.ts";

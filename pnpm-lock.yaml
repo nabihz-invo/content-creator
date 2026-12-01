@@ -156,12 +156,6 @@ importers:
 
   workers/job-runner: {}
 
-  workers/preview-server:
-    dependencies:
-      '@cc/shared':
-        specifier: workspace:*
-        version: link:../../packages/shared
-
   workers/render-worker:
     dependencies:
       '@cc/creative-worker':

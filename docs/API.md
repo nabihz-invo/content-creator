@@ -39,8 +39,8 @@ The CRM wraps them in `apps/crm/src/lib/api.ts`. Request schemas:
 | POST /api/publishing-jobs | admin, editor (with publish permission) |
 | POST /api/telegram/link-code | any signed-in user |
 | POST /api/content-projects/{id}/scripts | admin, editor |
-| POST /api/internal/run-job, /api/internal/recover | n8n (HMAC) |
-| POST /api/internal/url-extract | n8n (HMAC `X-CC-Signature`) |
+| POST /api/internal/run-job, /api/internal/recover | job runner (HMAC, `N8N_WEBHOOK_SECRET`) |
+| POST /api/internal/url-extract | signed internal call (HMAC `X-CC-Signature`) |
 
 ## Endpoints
 
@@ -72,7 +72,7 @@ Private chats only. The reply is the HTTP response (`{"method":"sendMessage",…
 `200 { code, expires_in_seconds: 900, instructions }` — 8-char one-time code.
 
 ### POST /api/internal/url-extract  (implemented P1-T11)
-Called by n8n Workflow B. HMAC-signed body `{ project_id }`. Fetches the
+Signed internal call (HMAC). HMAC-signed body `{ project_id }`. Fetches the
 project's `source_url` with SSRF protection (public IPs only on every redirect,
 10 s, 2 MB, HTML/text), stores `{ title, description, language, text,
 truncated, final_url, fetched_at }` under `source_metadata.extracted`, and logs
@@ -134,27 +134,14 @@ Creative generation is not an HTTP call: approving a script queues a
   `rendering`; `changes_requested` (comment required) → revision job built on
   that version's committed source; `rejected` → a fresh direction from the
   approved script. Stale version / hash → `409 hash_mismatch`.
-- `GET /api/creative-versions/{id}/preview` (any project member) →
-  `200 { url, base, expires_at }`: a 30-minute HMAC-signed URL on the preview origin
-  (`PREVIEW_ORIGIN`, secret `PREVIEW_SIGNING_SECRET`) scoped to
-  `<project>/creative-v<n>/`. The CRM loads it in an iframe with
-  `sandbox="allow-scripts"` only.
-- Preview origin (`workers/preview-server`): `GET /p/{token}/{path}`. Expired,
-  forged or out-of-prefix tokens → `403`; unknown file types → `415`. Every
-  response carries `connect-src 'none'`, `frame-ancestors <CRM origins>`,
-  `nosniff`, `no-referrer`, and `Access-Control-Allow-Origin: *` (the sandbox
-  has an opaque origin and module scripts / fonts are CORS requests; access is
-  still gated by the token, never by cookies).
-
-## Phase 4 (implemented, ADR-0008)
-
+- The preview origin and `GET /api/creative-versions/{id}/preview` were retired (P8-T03, ADR-0014).
 - `POST /api/approvals` with `artifact_type: "media_manifest"`, `artifact_id` = render job id, `artifact_version` = render version, `artifact_hash` = `manifest_hash`. `changes_requested` takes `return_to: "render"` (default; rerender the same creative) or `"creative"` (revise the creative with the comment as notes); `rejected` starts a fresh creative direction; `approved` → `ready_to_publish`.
 - `POST /api/render-jobs` — `{ creative_version_id }` + **required** `Idempotency-Key`; editors; the creative must be approved and the project `rendering` (after a failed/cancelled render) or `media_in_review` (manual rerender, outdates the pending files). `202 { render_job_id, job_id, version, output_type, status: "queued", replayed }`.
 - `GET /api/render-jobs/{id}` — members; `{ status, progress, attempts, error_details, manifest, manifest_hash, outputs: [media_asset] }`.
 - `POST /api/publishing-jobs` — `{ project_id, approval_id, platform, caption, hashtags?, link? }` + **required** `Idempotency-Key`; editors. The approval must be an approved media manifest whose render is still current (`409 approval_required` otherwise). Platform rules (`packages/shared/src/platform-rules.ts`: output types, aspect ratios, item counts, caption length, hashtag count/shape, https link) → `422 { details.fields, details.issues }`. `201 { publishing_job_id, status: "ready" }`; a retry with the same key → `200` with the same id.
 - `GET /api/publishing-jobs/{id}/bundle` — members; `application/zip`: `01-slide-01.png …` in manifest order (each file's sha256 is checked against the manifest first; a mismatch → `500`, nothing is sent), `caption.txt`, `hashtags.txt`, `link.txt`, `manifest.json`.
 - `POST /api/publishing-jobs/{id}/mark-published` — `{ published_url }` (https); editors; job `ready → published`, project `ready_to_publish → published`.
-- `POST /api/jobs/{id}/retry` · `POST /api/jobs/{id}/cancel` — workspace admins (workflow monitor). Retrying an n8n job re-dispatches it immediately.
+- `POST /api/jobs/{id}/retry` · `POST /api/jobs/{id}/cancel` — workspace admins (workflow monitor). Retrying an AI job (kind `n8n`) puts it back in the queue for the job runner.
 - `POST /api/content-projects/{id}/mark-published` — `{ published_url, published_at? (YYYY-MM-DD) }`; editors; **only** for projects imported from a content plan (`source_metadata.origin = "content_plan_import"`) that are still `new`: records the link in `source_metadata.published` and moves `new → published` (audited as `publishing.published_externally`). Anything else → `409`. (P4-T10)
   P5-T15: optional `language` (`en` | `ar` | `both`, default `both`) stores the link per version in `source_metadata.published_links`; a published project accepts the other language's link later. `release_storage: true` also releases the files of the versions that are now live (response gains `released: { released, bytes, storage }`).
 - `POST /api/content-projects/{id}/imported-media/release` — body optional `{ language?: "en" | "ar" }`; editors. Removes the stored files of live versions; the `imported_media` rows keep the live link. `422` when the language has no live link. Returns `{ released, bytes, storage: { removed, failed, pending } }`. (P5-T15)

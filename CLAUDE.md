@@ -32,13 +32,13 @@ idea intake → analysis → questionnaire → answers + brief → script
 | `docs/BLUEPRINT.md` | The original product spec (source of truth for requirements). |
 | `docs/ARCHITECTURE.md` | Components, repository layout, how services talk to each other. |
 | `docs/DATA_MODEL.md` | Any database / migration / RLS work. |
-| `docs/WORKFLOW.md` | Stage state machine, statuses, n8n workflows A–G, approval rules. |
+| `docs/WORKFLOW.md` | Stage state machine, statuses, workflows A–G (now the job runner + api), approval rules. |
 | `docs/CONTRACTS.md` | JSON shapes (analysis, questionnaire, brief, script, content-spec, worker jobs, manifests). |
 | `docs/API.md` | Backend endpoint contracts. |
 | `docs/SECURITY.md` | Secrets, RLS, sandboxing, idempotency, retries. |
 | `docs/CONVENTIONS.md` | Code style, naming, commits, testing. |
 | `docs/DEVELOPMENT.md` | **How to run and test everything** (local stack, pgTAP, Deno, e2e). |
-| `docs/DEPLOYMENT.md` | Production: Supabase, workers, preview origin, creatives repo token. |
+| `docs/DEPLOYMENT.md` | Production: Supabase, Edge Functions, R2, job runner. |
 | `docs/adr/` | Architecture decisions. Add one when you make a non-obvious choice. |
 
 ## 3. How to work on a task
@@ -139,7 +139,7 @@ Posts that have no source HTML (footage videos, old legacy-template posts) still
 
 ## 4. Non-negotiable rules
 
-- **Supabase is the system of record.** n8n executions, worker logs, and Git
+- **Supabase is the system of record.** Job runner logs, worker logs, and Git
   history are never the only record of progress. Every state change writes to
   Postgres (`content_projects`, `workflow_jobs`, `workflow_events`).
 - **Approved artifacts are immutable.** Edits create a new version row. Never
@@ -148,7 +148,7 @@ Posts that have no source HTML (footage videos, old legacy-template posts) still
 - **No downstream step runs without its upstream approval** (script → creative
   → render → publish). Enforce in the database/API, not only in the UI.
 - **Superseded versions mark downstream outputs `outdated`.**
-- **Secrets stay server-side.** No service-role key, API token, or n8n
+- **Secrets stay server-side.** No service-role key, API token, or signing
   credential in browser code, generated creatives, or committed files.
 - **Generated creative code is untrusted.** Preview it on an isolated origin or
   sandboxed iframe; render it in the isolated worker with restricted network.
@@ -168,7 +168,7 @@ See `docs/ARCHITECTURE.md §3` for full detail.
 ```
 apps/crm/                 Vite + React + TS + shadcn/ui dashboard (no Lovable, ADR-0001)
 supabase/                 migrations, edge functions, seed, RLS tests
-n8n/workflows/            exported n8n workflow JSON (A–G) + README
+workers/job-runner/       picks up queued AI jobs on the owner's PC (replaces n8n, ADR-0010/0014)
 workers/creative-worker/  Claude Code generation worker (Node.js)
 workers/render-worker/    Playwright + FFmpeg render worker (Node.js)
 packages/shared/          JSON schemas, TS types, status enums, prompt templates
@@ -176,8 +176,9 @@ templates/                approved reusable creative templates
 docs/                     all planning and reference docs
 ```
 
-Creative project source (one folder per content project) lives in a separate
-GitHub repository — see `docs/adr/0002-creative-source-repository.md`.
+Creative source made by the creative worker is saved per company under
+`content/clients/<company>/creatives/` (ADR-0012); that worker is not run since ADR-0014 (posts are
+HTML pages, §3d).
 
 ## 6. Git
 

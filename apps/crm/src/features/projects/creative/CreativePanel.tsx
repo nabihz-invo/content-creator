@@ -1,10 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   CheckCircle2,
   GitCommit,
   Loader2,
   MessageSquareWarning,
-  RotateCcw,
   ShieldCheck,
   Shuffle,
 } from "lucide-react";
@@ -38,7 +37,6 @@ import { cn } from "@/lib/utils";
 import type { ContentProject } from "@/types/db";
 import { ImageLightbox } from "@/components/ImageLightbox";
 import { CreativePromptPanel } from "../CreativePromptPanel";
-import { SandboxedPreview } from "./SandboxedPreview";
 
 const VARIANT: Record<
   CreativeVersionRow["status"],
@@ -66,30 +64,18 @@ export function CreativePanel({ project }: { project: ContentProject }) {
   const creatives = useCreativeVersions(project.id, WORKING_STATUSES.has(project.status));
   const approvals = useApprovals(project.id);
   const [selected, setSelected] = useState<string | null>(null);
-  // Language version shown in the live preview (studio pages: ?lang=en|ar); null = the first one.
-  const [lang, setLang] = useState<"en" | "ar" | null>(null);
   const [open, setOpen] = useState<number | null>(null); // still shown full size
-  const [reload, setReload] = useState(0);
   const [dialog, setDialog] = useState<null | "changes" | "fresh">(null);
   const [comment, setComment] = useState("");
 
   const list = creatives.data ?? [];
   const current = list.find((c) => c.id === selected) ?? list[0];
   const cfg = current?.configuration ?? {};
-  const preview = useQuery({
-    queryKey: ["preview-url", current?.id],
-    enabled: !!current?.preview_path,
-    staleTime: 20 * 60_000,
-    queryFn: () => api.previewUrl(current!.id),
-  });
   const thumbs = useSignedUrls((cfg.thumbnails ?? []).map((th) => th.path));
   // Studio stills are named per language version (slide-01_EN, slide-01_AR).
   const stills = cfg.thumbnails ?? [];
   const langOf = (name: string) =>
     /_(EN|AR)$/i.exec(name)?.[1]?.toLowerCase() as "en" | "ar" | undefined;
-  const langs = [...new Set(stills.map((th) => langOf(th.name)).filter((l) => !!l))] as (
-    "en" | "ar"
-  )[];
   const stillGroups = [...new Set(stills.map((th) => langOf(th.name) ?? null))].map((l) => ({
     lang: l,
     items: stills.map((th, i) => ({ th, i })).filter(({ th }) => (langOf(th.name) ?? null) === l),
@@ -174,10 +160,7 @@ export function CreativePanel({ project }: { project: ContentProject }) {
                       key={c.id}
                       type="button"
                       aria-pressed={c.id === current.id}
-                      onClick={() => {
-                        setSelected(c.id);
-                        setLang(null);
-                      }}
+                      onClick={() => setSelected(c.id)}
                       className={cn(
                         "flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs transition hover:border-primary/40",
                         c.id === current.id && "border-primary bg-primary/5",
@@ -217,47 +200,10 @@ export function CreativePanel({ project }: { project: ContentProject }) {
               )}
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
-              {langs.length > 1 && (
-                <div className="flex gap-1" role="group" aria-label={t("project.language")}>
-                  {langs.map((l) => (
-                    <Button
-                      key={l}
-                      size="sm"
-                      variant={(lang ?? langs[0]) === l ? "secondary" : "ghost"}
-                      aria-pressed={(lang ?? langs[0]) === l}
-                      onClick={() => setLang(l)}
-                    >
-                      {t(`imported.lang.${l}`)}
-                    </Button>
-                  ))}
-                </div>
-              )}
-              {cfg.format === "video" && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="w-fit"
-                  onClick={() => setReload((r) => r + 1)}
-                >
-                  <RotateCcw />
-                  {t("creative.replay")}
-                </Button>
-              )}
-              {preview.isError ? (
-                <p className="text-sm text-destructive">{t("creative.previewError")}</p>
-              ) : preview.data && cfg.width && cfg.height ? (
-                <SandboxedPreview
-                  key={`${current.id}-${reload}-${lang ?? ""}`}
-                  src={`${preview.data.url}${langs.length ? `?lang=${lang ?? langs[0]}` : ""}`}
-                  width={cfg.width}
-                  height={cfg.height}
-                  title={t("creative.version", { n: current.version })}
-                />
-              ) : (
-                <div className="flex h-64 items-center justify-center">
-                  <Loader2 className="size-5 animate-spin text-muted-foreground" />
-                </div>
-              )}
+              {/* The live preview origin was retired (P8-T03, ADR-0014): stills only. */}
+              <p className="text-sm text-muted-foreground" data-testid="preview-retired">
+                {t("creative.previewRetired")}
+              </p>
               {stills.length > 0 && (
                 <div className="flex flex-col gap-2">
                   <div className="text-xs font-medium text-muted-foreground">

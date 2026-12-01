@@ -1,6 +1,6 @@
 import type { AuthVerifier } from "./auth.ts";
 import type { Sql } from "./db.ts";
-import type { Dispatcher } from "./n8n.ts";
+import type { Dispatcher } from "./dispatch.ts";
 import type { R2Port } from "./r2.ts";
 import type { StageAi } from "./stage-ai.ts";
 import type { StoragePort } from "./storage.ts";
@@ -21,8 +21,6 @@ export interface Deps {
     allowedOrigins: string[];
     n8nWebhookSecret: string | null;
     telegramWebhookSecret: string | null;
-    previewOrigin?: string | null;
-    previewSigningSecret?: string | null;
   };
   /** AI stages (Claude, or the fake provider in dev/CI). */
   ai?: StageAi;

@@ -7,7 +7,7 @@ import type { Context, Hono } from "hono";
 import { requireProjectRole, requireUser } from "../_shared/auth.ts";
 import type { Deps } from "../_shared/deps.ts";
 import { ApiError } from "../_shared/errors.ts";
-import { STAGE_WORKFLOW } from "../_shared/n8n.ts";
+import { STAGE_WORKFLOW } from "../_shared/dispatch.ts";
 import { purgeStorage } from "../_shared/storage-cleanup.ts";
 import { validate } from "../_shared/validate.ts";
 import { checkPublishPackage } from "../_shared/vendor/src/platform-rules.ts";
@@ -476,7 +476,7 @@ export function registerMediaRoutes(app: Hono, deps: Deps) {
           : await sql<
               { id: string; status: string }[]
             >`select id, status::text from public.cancel_job(${id}, ${userId})`;
-      // Workers poll the queue; n8n-run stages are handed over again right away.
+      // Workers and the job runner poll the queue; api-run stages are handed over again right away.
       if (action === "retry" && job.kind === "n8n")
         await deps.dispatcher.dispatch(STAGE_WORKFLOW[job.stage] ?? job.stage, {
           job_id: id,

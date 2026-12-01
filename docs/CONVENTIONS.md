@@ -12,7 +12,6 @@
   `<thing>_status`.
 - Migrations: `supabase/migrations/<YYYYMMDDHHMMSS>_<task-id>_<summary>.sql`.
 - Edge Functions: kebab-case folder per endpoint group.
-- n8n workflow files: `<letter>-<name>.json` (e.g. `B-analyze-question.json`).
 - Prompt templates: `packages/shared/prompts/<stage>.v<N>.md`; never edit a
   released version — add `v<N+1>` and point `ai_settings` at it.
 - Question IDs: `q_<snake_case>`, stable across questionnaire versions.

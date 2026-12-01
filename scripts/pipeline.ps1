@@ -1,5 +1,6 @@
-# Runs the content pipeline on this PC (ADR-0010): job runner (in place of n8n), creative worker,
-# render worker and preview server, each in the background with its own log.
+# Runs the content pipeline on this PC (ADR-0010): the job runner (AI stages and recovery) in the
+# background with its own log. The creative worker, render worker and preview server were retired
+# (P8-T03, ADR-0014): posts are HTML pages rendered with scripts/html/render-approved.mjs.
 #
 #   powershell -NoProfile -File scripts/pipeline.ps1            # start (restarts what is already running)
 #   powershell -NoProfile -File scripts/pipeline.ps1 -Status    # what runs + last log lines
@@ -14,7 +15,7 @@ Set-Location $root
 $dir = Join-Path $root "tmp\pipeline"
 New-Item -ItemType Directory -Force $dir | Out-Null
 $pidFile = Join-Path $dir "pids.json"
-$names = @("job-runner", "creative-worker", "render-worker", "preview-server")
+$names = @("job-runner")
 
 function Running {
   if (-not (Test-Path $pidFile)) { return @{} }
@@ -49,11 +50,9 @@ StopAll
 Get-Content "workers\.env" | ForEach-Object {
   if ($_ -match '^\s*([A-Z][A-Z0-9_]*)\s*=\s*(.+?)\s*$') { Set-Item "env:$($matches[1])" $matches[2].Trim('"') }
 }
-foreach ($k in @("DATABASE_URL", "SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "N8N_WEBHOOK_SECRET", "PREVIEW_SIGNING_SECRET", "BRAND_ASSETS_DIR", "NODE_PATH")) {
+foreach ($k in @("SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "N8N_WEBHOOK_SECRET")) {
   if (-not (Get-Item "env:$k" -ErrorAction SilentlyContinue)) { throw "workers/.env: $k is not set" }
 }
-# Notifications go to n8n only when it exists; jobs are picked up by the job runner instead.
-Remove-Item env:N8N_BASE_URL -ErrorAction SilentlyContinue
 
 $pids = @{}
 foreach ($n in $names) {

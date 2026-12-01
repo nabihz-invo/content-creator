@@ -4,7 +4,6 @@ export interface Config {
   supabaseUrl: string;
   supabaseAnonKey: string;
   supabaseServiceRoleKey: string;
-  n8nBaseUrl: string | null;
   n8nWebhookSecret: string | null;
   telegramWebhookSecret: string | null;
   crmUrl: string;
@@ -12,8 +11,7 @@ export interface Config {
   /** claude-code: answered by Claude Code on the owner's PC (relay.ts); anthropic: the API key. */
   aiProvider: "anthropic" | "claude-code" | "fake";
   anthropicApiKey: string | null;
-  previewOrigin: string | null;
-  previewSigningSecret: string | null;
+
   /** P8-T04: R2 bucket for company files; null until all four R2_* secrets are set. */
   r2: { endpoint: string; accessKeyId: string; secretAccessKey: string; bucket: string } | null;
 }
@@ -30,7 +28,6 @@ export function loadConfig(): Config {
     supabaseUrl: required("SUPABASE_URL"),
     supabaseAnonKey: required("SUPABASE_ANON_KEY"),
     supabaseServiceRoleKey: required("SUPABASE_SERVICE_ROLE_KEY"),
-    n8nBaseUrl: Deno.env.get("N8N_BASE_URL") ?? null,
     n8nWebhookSecret: Deno.env.get("N8N_WEBHOOK_SECRET") ?? null,
     telegramWebhookSecret: Deno.env.get("TELEGRAM_WEBHOOK_SECRET") ?? null,
     crmUrl: Deno.env.get("CRM_URL") ?? "http://localhost:5173",
@@ -45,8 +42,7 @@ export function loadConfig(): Config {
     aiProvider: (["fake", "claude-code"] as const).find((p) => p === Deno.env.get("AI_PROVIDER")) ??
       "anthropic",
     anthropicApiKey: Deno.env.get("ANTHROPIC_API_KEY") ?? null,
-    previewOrigin: Deno.env.get("PREVIEW_ORIGIN") ?? null,
-    previewSigningSecret: Deno.env.get("PREVIEW_SIGNING_SECRET") ?? null,
+
     r2: r2Config(),
   };
 }

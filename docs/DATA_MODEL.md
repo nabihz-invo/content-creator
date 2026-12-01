@@ -30,7 +30,7 @@ CSV reporting, and idempotency.
 | `profiles` | `id = auth.users.id`, display_name, locale, telegram_user_id |
 | `workspaces` | tenant boundary (one row for personal use; enables teams later) |
 | `workspace_members` | `workspace_id, user_id, role` (`admin` · `editor` · `reviewer`) |
-| `connected_accounts` | publishing accounts: platform, external account id, display name, status. Tokens are **not** stored here (server-side secrets / n8n credentials). |
+| `connected_accounts` | publishing accounts: platform, external account id, display name, status. Tokens are **not** stored here (server-side secrets). |
 | `import_batches` | CSV import: file path, field mapping, totals (`created`, `failed`, `duplicate`), row-level report JSONB |
 | `idempotency_keys` | `key, scope, request_hash, response JSONB, created_at` — dedupes API retries |
 | `ai_settings` | per-workspace model + prompt version per stage (admin-managed) |
@@ -99,7 +99,7 @@ Carousel order: `slide_index` + a `manifest` asset (see `CONTRACTS.md §8`).
 manifest — enforced by constraint trigger.
 
 ### workflow_jobs
-`id, project_id, stage, kind (n8n|creative_worker|render_worker|publish), idempotency_key unique, status (queued|running|succeeded|failed|needs_attention|cancelled), attempts, max_attempts default 3, locked_by, lease_expires_at, next_run_at, input_reference jsonb, output_reference jsonb, error_details jsonb, started_at, completed_at, created_at`
+`id, project_id, stage, kind (n8n = run by the api function via the job runner, ADR-0014 | creative_worker | render_worker | publish), idempotency_key unique, status (queued|running|succeeded|failed|needs_attention|cancelled), attempts, max_attempts default 3, locked_by, lease_expires_at, next_run_at, input_reference jsonb, output_reference jsonb, error_details jsonb, started_at, completed_at, created_at`
 
 ### workflow_events
 `id, project_id, workflow_job_id, event_type, event_data jsonb, actor_id (null = system), created_at` — insert-only audit log.
@@ -113,21 +113,21 @@ manifest — enforced by constraint trigger.
 - `publishing_jobs (status, scheduled_at)`.
 - Full-text: `content_projects` GIN on `to_tsvector('simple', title || ' ' || original_idea)`.
 
-## 5. RPCs (security definer, called by API / n8n / workers)
+## 5. RPCs (security definer, called by the API / job runner / workers)
 
 | Function | Caller | Purpose |
 |----------|--------|---------|
-| `transition_project(project_id, to_status, actor, event_data)` | API, n8n | Validates against transition table, updates status, writes event. Only path that changes `status`. |
+| `transition_project(project_id, to_status, actor, event_data)` | API | Validates against transition table, updates status, writes event. Only path that changes `status`. |
 | `record_approval(...)` | API | Checks role, artifact hash, stage; inserts approval; transitions project; marks superseded/outdated downstream. |
-| `create_job(project_id, stage, kind, idempotency_key, input)` | API, n8n | Insert-or-return-existing by idempotency key. |
+| `create_job(project_id, stage, kind, idempotency_key, input)` | API | Insert-or-return-existing by idempotency key. |
 | `claim_job(kind, worker_id, lease_seconds)` | workers | `FOR UPDATE SKIP LOCKED`, sets lease, increments attempts. |
 | `heartbeat_job(job_id, worker_id, progress)` | workers | Extends lease. |
-| `complete_job(job_id, output)` / `fail_job(job_id, error, retryable)` | workers, n8n | Final state; retryable failures get `next_run_at` with backoff; over `max_attempts` → `needs_attention`. |
+| `complete_job(job_id, output)` / `fail_job(job_id, error, retryable)` | API, workers | Final state; retryable failures get `next_run_at` with backoff; over `max_attempts` → `needs_attention`. |
 | `mark_downstream_outdated(artifact_type, artifact_id)` | internal | Cascade rule from `WORKFLOW.md §5`. (P2-T08) |
 | `create_project(workspace, actor, record, dedupe_hash, allow_duplicate, source_key, auto_analyze, import_batch)` | API | Atomic intake: role check, source-key replay, advisory-locked dedupe, insert, `analysis` job, `new → analyzing`. Returns `{project_id, created, replayed, duplicate_of, status, job_id}`. |
 | `cancel_job(job, actor)` / `retry_job(job, actor)` | API (monitor) | Cancel; or requeue a `needs_attention` job and return a `failed` project to `failed_from_status`. |
-| `recover_jobs()` | n8n Workflow R | Requeue expired leases, escalate exhausted ones. |
-| `log_event(project, type, data, actor, job)` | API, n8n | Append to `workflow_events`. |
+| `recover_jobs()` | API `/internal/recover` (job runner, every minute) | Requeue expired leases, escalate exhausted ones. |
+| `log_event(project, type, data, actor, job)` | API | Append to `workflow_events`. |
 
 All of the above are `security definer`, `search_path = ''`, executable by
 `service_role` only (Edge Functions authorize the user first). User-callable

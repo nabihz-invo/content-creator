@@ -8,76 +8,48 @@ instead — see `DEVELOPMENT.md`.
 
 | Piece | Where | Notes |
 |-------|-------|-------|
-| Database, Auth, Storage | Supabase project | `npx supabase db push` applies `supabase/migrations` |
+| Database, Auth | Supabase project | `npx supabase db push` applies `supabase/migrations` (Storage is being replaced by R2, P8) |
 | `api`, `telegram-webhook` | Supabase Edge Functions | Secrets: `supabase/functions/.env.example` |
 | CRM (`apps/crm`) | Vercel (Root Directory `apps/crm`), or any static host that serves `index.html` for unknown paths | Build with `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`. The rewrite for direct links is in `apps/crm/vercel.json` |
-| n8n (`n8n/workflows`) | Self-hosted n8n | Import the JSON exports; see `n8n/README.md` |
-| **Creative worker** (`workers/creative-worker`) | Always-on server/container | Claims creative jobs from Postgres; saves source under `content/clients/<company>/creatives/` (ADR-0012) |
-| **Render worker** (`workers/render-worker`) | Always-on server/container | `workers/render-worker/Dockerfile` |
-| **Preview server** (`workers/preview-server`) | Always-on, **own https domain** | e.g. `preview.example.com`, never the CRM's domain |
+| Company files | Cloudflare R2, bucket `stacko-content` | §6 "Company files on R2" |
+| **Job runner** (`workers/job-runner`) | The owner's PC | `scripts/pipeline.ps1`; settings in `workers/.env` |
+| Post sources, renders, brand kits | The owner's PC, `content/` | `scripts/html/*.mjs`, `scripts/r2/r2.mjs` |
 
-The three workers are long-running Node processes, not Edge Functions: any host
-that keeps a process alive works (a VPS, Fly.io, Railway, Render, ECS…). They
-can share one machine. All of their settings are listed in
-`workers/.env.example`.
+Retired (ADR-0014): n8n, the preview server and its domain, and the creative/render worker
+containers. Their settings (`N8N_BASE_URL`, `PREVIEW_ORIGIN`, `PREVIEW_SIGNING_SECRET`,
+`CREATIVES_REPO_*`) can be removed from the function secrets and `workers/.env`.
 
-## 2. Creative source (ADR-0012)
+## 2. Job runner (ADR-0010)
 
-No repository or token is needed. The creative worker saves each version under
-`content/clients/<company slug>/creatives/<project_id>/v<n>/` on this PC and the render worker reads it
-from there, so both must see the same `content/` folder (`CONTENT_DIR`, default: this project's). The
-nightly backup of `content/clients/` (P8-T27) covers it. (Until 2026-12-01 a GitHub repository was
-used, ADR-0002; old versions made that way are regenerated, not rendered again.)
+Picks up queued AI jobs (analysis, brief, script) and hands them to the `api` function, answers the
+stages' model requests with Claude Code on this PC (ADR-0011), and calls the recovery endpoint every
+minute. `workers/.env` needs `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `N8N_WEBHOOK_SECRET` (the
+same value as the function secret; the name is kept from n8n), plus `CLAUDE_CODE_OAUTH_TOKEN` and
+`CLAUDE_BIN` for the Claude Code relay.
 
-## 3. Creative worker
-
-Needs Node 22+, `git`, Playwright with Chromium (stills), and — for
-`CREATIVE_GENERATOR=claude-code` — the Claude Code CLI (`claude`) and
-`ANTHROPIC_API_KEY`.
-
-```bash
-pnpm install
-npm install -g playwright@1 && npx playwright install --with-deps chromium
-npm install -g @anthropic-ai/claude-code      # only for the claude-code generator
-export NODE_PATH="$(npm root -g)"
-set -a; . workers/.env; set +a
-pnpm --filter @cc/creative-worker start
+```powershell
+powershell -NoProfile -File scripts/pipeline.ps1            # start (restarts if running)
+powershell -NoProfile -File scripts/pipeline.ps1 -Status    # state + last log lines
+powershell -NoProfile -File scripts/pipeline.ps1 -Stop
 ```
 
-Start with `CREATIVE_GENERATOR=template`: approve a script in the CRM and
-check that `content/clients/<company>/creatives/<project_id>/v1/` appears. Then switch to `claude-code`. Isolation requirements (non-root,
-egress only to `api.anthropic.com` and the Supabase project) are
-in `workers/creative-worker/README.md`.
+## 3. Creative source (ADR-0012)
 
-## 4. Render worker
+The creative worker (not run since ADR-0014) saved each version under
+`content/clients/<company slug>/creatives/<project_id>/v<n>/`; the nightly backup of
+`content/clients/` (P8-T27) covers it. No repository or token is needed.
 
-```bash
-docker build -f workers/render-worker/Dockerfile -t cc-render-worker .
-docker run -d --restart unless-stopped --env-file workers/.env \
-  --read-only --tmpfs /work:rw,size=2g --memory 2g --cpus 2 cc-render-worker
-```
+## 4. Posts: publish and render on this PC
 
-Same `DATABASE_URL`, `SUPABASE_*` and the same `content/` folder (`CONTENT_DIR`)
-as the creative worker. Without Docker, run it like the creative worker:
-`pnpm --filter @cc/render-worker start`. Video (`mp4`) jobs stay queued until
-the Phase 5 renderer exists.
+HTML posts go to the CRM with `scripts/html/publish-html.mjs` and, once approved, are rendered to
+PNG/MP4 here with `scripts/html/render-approved.mjs` (see `CLAUDE.md` §3d). Needs Node 22+,
+Playwright with Chromium (`NODE_PATH`) and FFmpeg for reels.
 
-## 5. Preview server
+## 5. Retired services (ADR-0014)
 
-Serve it behind https on its **own domain** (that separation is what keeps
-generated code away from the CRM):
-
-```bash
-PORT=54400 PREVIEW_SIGNING_SECRET=<long random string> \
-SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… CRM_ALLOWED_ORIGINS=https://crm.example.com \
-  node --experimental-strip-types workers/preview-server/src/main.ts
-```
-
-Then give the `api` function the same origin and secret:
-
-```bash
-npx supabase secrets set PREVIEW_ORIGIN=https://preview.example.com PREVIEW_SIGNING_SECRET=<same string>
-```
+n8n, the preview server (`workers/preview-server`) and the render worker's Dockerfile were removed.
+The creative and render worker code stays in `workers/` (tests, the studio renderer) but no process
+runs it; a script approval still queues a creative job that waits.
 
 ## 6. Edge Functions
 
@@ -135,12 +107,6 @@ it again creates nothing new. Posts already live: open the project → Idea tab
 ## 8. Order of operations
 
 1. Supabase: link, `db push`, secrets, deploy functions.
-2. Preview server on its domain; set `PREVIEW_ORIGIN` / `PREVIEW_SIGNING_SECRET`.
-3. Creative worker with `CREATIVE_GENERATOR=template`; check the first source folder.
-4. Render worker; approve a static post or carousel creative and check the
-   Media tab.
-5. Switch the creative worker to `claude-code`.
-6. Optional: n8n workflows + Telegram (`scripts/telegram-set-webhook.sh`).
-
-Not yet verified end to end against hosted services: the Dockerfile build,
-real n8n delivery, and real Claude Code generation (see `PROGRESS_LOG.md`).
+2. R2: function secrets, bucket CORS (§6).
+3. The owner's PC: `workers/.env`, then `scripts/pipeline.ps1` (job runner).
+4. Optional: Telegram (`scripts/telegram-set-webhook.sh`).
