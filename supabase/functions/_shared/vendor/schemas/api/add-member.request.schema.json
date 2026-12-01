@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cc.local/schemas/api/add-member.request.schema.json",
+  "title": "POST /api/admin/companies/{id}/users",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["email", "role"],
+  "properties": {
+    "email": { "type": "string", "format": "email", "maxLength": 320 },
+    "role": { "enum": ["admin", "editor", "reviewer", "viewer"], "description": "Company role (clients are added with their brands)" },
+    "display_name": { "type": "string", "minLength": 1, "maxLength": 120 }
+  }
+}

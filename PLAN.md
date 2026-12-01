@@ -20,6 +20,7 @@ starting the next one (blueprint §14).
 | P5 | Video rendering, FFmpeg validation, resumable renders, voice notes | second | todo |
 | P6 | Buffer publishing, scheduling, calendar, retries, monitoring | second | todo |
 | P7 | Later enhancements (teams, analytics, repurposing, …) | later | deferred |
+| P8 | SaaS: companies, plans and limits, admin dashboard, local-only content, agent queue run by scheduled Claude sessions | next (owner, 2026-11-28) | todo (decisions taken; start with A and B) |
 
 ---
 
@@ -337,6 +338,95 @@ Key acceptance: same creative + commit renders byte-identical frames; MP4 durati
 | P6-VERIFY | Phase 6 verification | todo | P6-T01…T06 | |
 
 Key acceptance: publishing impossible without media approval; retrying a publish never double-posts; external post ID + URL + actual time stored; failures visible in calendar and monitor.
+
+---
+
+## P8 — SaaS content CRM (owner request, 2026-11-28)
+
+The CRM becomes a product that companies log in to. The **owner's 7 rules** (2026-11-28):
+(1) the CRM tracks each job, shows its progress, and lets the user approve, decline or comment before
+the next step. Generated content stays on the AIPHIN PC (in this project); Supabase gets only the HTML
+and the records, and once approved the post is rendered and saved locally. (2) It must be usable with
+no technical background. (3) Users add ideas or ask the AI for ideas on a topic; the agent makes the
+content later. (4) All agent work runs in Claude sessions, with no AI API, on a schedule that checks
+requests and pending jobs. (5) It is SaaS: a company user logs in and, within their plan, adds ideas,
+approves image and background prompts and then the images, reviews posts (approve or comment), sees
+the calendar and downloads delivered posts from their online link. (6) Limits come from the plan
+(e.g. 30 posts = 10 carousels + 10 reels + 10 image posts). No work starts before payment, and nothing
+new can be requested once the limit is reached. Plans are editable by the admin. (7) An admin dashboard
+for companies, users, plans, assigning users and plans to companies, usage and limits (editable), and
+payments with their history.
+
+This phase replaces the GitHub creative store (ADR-0002, `.creatives.git`), the preview server and
+all Supabase **Storage** use (the Supabase database stays). It takes priority over the open P5 and P6
+tasks: P6 (Buffer) stays deferred, and the P5 video items continue only where reels need them.
+
+### Owner decisions (2026-11-28)
+
+| # | Decision |
+|---|----------|
+| D1 | Keep the Supabase project and database; remove **only Storage** (every bucket and every Storage call). |
+| D2 | Files live in **Cloudflare R2** (private bucket, expiring links). The R2 key is server-side only: an Edge Function issues signed upload/view links; the local agent uses its own key from `workers/.env`. |
+| D3 | **Images are made by the owner, never by Claude.** The agent writes the prompts; once approved, the owner generates each image and uploads it through the CRM to R2; the company then approves the image. |
+| D4 | **Voice and music:** a company with its own ElevenLabs key gets voice/music made by the agent with that key. Without a key, the agent writes the voice-over script and music prompt, and the audio is uploaded like an image (R2) and approved. |
+| D5 | **Counting:** a post counts when it is **delivered**. EN and AR are **two posts**. Each post allows **3 revision rounds**. Ideas count too: a company can't have more ideas (added or AI-suggested) in a period than its post quota. Requests are refused when delivered + in progress would pass the quota; a declined or cancelled idea frees its place. |
+| D6 | **Payments** are set by the owner (admin) by hand; recording a payment activates or renews the plan. |
+| D7 | **Monthly** period, no carry-over. An expired plan is **read-only**: posts, calendar, links and comments stay visible, but no new ideas or requests. |
+| D8 | **Brand kit** (logo, colours, fonts, tone, screens) is saved on R2 and mirrored into this repo at `content/clients/<company>/brand/` so the agent reads it locally. |
+| D9 | **Email** when something waits for the company's review, when a post is ready (delivered), at 80 % of the quota, and before the plan expires. |
+| D10 | Agent schedule: check the queue every 30 min (no Claude cost) and start a Claude session only when there is work (P8-T25). |
+| D11 | **Company isolation is the most important rule**: one company never sees, and the agent never uses, another company's data, files, brand or ideas (P8-T08). |
+| D13 | **No self sign-up** (owner, 2026-11-28): sign-up is off in Supabase Auth; a new account gets no workspace and sees nothing; only the platform admin creates companies and adds their users. |
+| D12 | Roles: platform admin (AIPHIN) separate from company roles (company admin, editor, reviewer, viewer), with a number of users per plan. |
+| — | Open: check that Anthropic's terms allow the owner's Claude subscription to produce content for paying customers before selling plans (owner noted). |
+
+**What lives where.** Supabase database: companies, users, plans, usage, payments, ideas, jobs,
+approvals, comments, and the post HTML (text). R2: owner-uploaded images and audio, brand kits, and
+delivered PNG/MP4 files, under `companies/<company_id>/…`. This PC: sources, renders and the brand kit
+mirror under `content/clients/<company>/`, backed up nightly (P8-T27).
+
+### Tasks
+
+| ID | Task | Status | Depends on | Owner |
+|----|------|--------|-----------|-------|
+| P8-T00 | Owner decisions | done | — | owner (2026-11-28) |
+| **A. Storage model** | | | | |
+| P8-T01 | Pull every Storage file (brand-assets, media, previews, imports) to `content/` with checksums; report sizes; nothing lost **On hold (owner, 2026-11-28): don't touch Supabase Storage (egress quota, other session); skip Stacko content.** | deferred | P8-T00 |  |
+| P8-T02 | Remove the GitHub creative store: `.creatives.git`, git source store in `creative-worker`, `creative_versions.repository_url/commit_sha` optional; ADR-0012 supersedes ADR-0002 | todo | P8-T00 | |
+| P8-T03 | Retire unused services: `workers/preview-server`, `n8n/`, the `creative-worker`/`render-worker` containers (render is local, `render-approved.mjs`); update ARCHITECTURE/DEPLOYMENT | todo | P8-T02 | |
+| P8-T04 | R2 setup (ADR-0013): private bucket, key prefix `companies/<company_id>/`, Edge Function `files` issues signed PUT/GET links only for the caller's company, `files` table (company, brand, kind image/audio/brand/delivery, code, size, checksum, r2_key); delete on discard; local `scripts/r2/r2.mjs` (put, get, sync) | todo | P8-T00, P8-T08 | |
+| P8-T05 | HTML in the database: `publish-html.mjs` stores each page as text; pictures are R2 files referenced by token and swapped for signed links at view time; `html_assets` and Storage code removed | todo | P8-T04 | |
+| P8-T06 | Visual library on R2: library files move from `brand_assets` storage paths to `files`; owner uploads through the CRM; then drop every bucket and the `storage_deletions` queue (D1) **On hold (owner, 2026-11-28): don't touch Supabase Storage (egress quota, other session); skip Stacko content.** | deferred | P8-T01, P8-T05 |  |
+| P8-T30 | R2 key check + usage guard: `scripts/r2/check.mjs` (all four values set, list / put / get / delete a 1 KB test file, token refused on other buckets, never prints the secret). Guard: `files` table sums bytes, uploads refused above 9 GB total (90 % of the free 10 GB) and above the company's plan storage; file caps (image 10 MB, audio 20 MB, video 60 MB); R2 lifecycle rules (unfinished uploads 1 day, replaced versions deleted at once, delivered files kept 90 days then removed, link stays as "expired"); admin dashboard bar of R2 use + email to the owner at 7 GB; Cloudflare billing alert set by the owner | todo | P8-T04 | |
+| **B. Companies, isolation, plans, payments** | | | | |
+| P8-T07 | Company = workspace: company fields (legal name, country, contact, status active/suspended), platform admin separate from company roles (company admin, editor, reviewer, viewer); seats per plan (D12) **2026-11-30:** pushed; the last open part (company logins made by the platform admin through `POST /api/admin/companies/:id/users`, `add_workspace_member` limited to platform admins) is built with T14 (live 2026-11-30). | done | P8-T00 | local Claude Code |
+| P8-T08 | **Company isolation (D11)**: every table carries `company_id` and RLS limits it to members; RPCs check it; signed R2 links only for the caller's prefix; ElevenLabs keys readable only by the service role; pgTAP test per table with two companies (company B reads, writes and links nothing of A); agent guard: `queue.mjs claim` returns the company's folder and the scripts refuse any path, asset code or brand outside it; `publish-html` refuses a page that references another company's file **Done 2026-11-29:** pgTAP `28_company_isolation` + `scripts/lib/company-scope.mjs`; tables are linked through workspace/brand/project/job (a guard fails on an unlinked table) instead of a `company_id` column; wiring into queue/publish/R2/ElevenLabs stays with T23/T05/T04/T16. | done | P8-T07 | local Claude Code |
+| P8-T09 | `plans`: name, price, currency, monthly, quota per format (carousel, reel, image, story), revision rounds (default 3), brands, seats, languages, active; editable; a subscription keeps a snapshot **Built 2026-11-29** (migration `20261129100000`, pgTAP `29_plans_usage`); internal unlimited plan seeded; waits for `db push`. | in-progress | P8-T07 | local Claude Code |
+| P8-T10 | `subscriptions`: company, plan snapshot, per-company overrides, start/end, status (pending_payment → active → expired / suspended); monthly reset, no carry-over; expired = read-only (D7) **Built 2026-11-29** with T09: one row per monthly period, assign / renew / cancel / overrides; waits for `db push`. | in-progress | P8-T09 | local Claude Code |
+| P8-T11 | Usage (D5) enforced in the DB: one unit per language version; consumed at delivery; `request_idea()` / `request_content()` refuse when delivered + in progress would pass the quota per format, or when ideas in the period reach the post quota, or with no active subscription; declined/cancelled frees the place; revisions capped at 3 per post; `company_usage()`; pgTAP **Built 2026-11-29** (migration `20261129100100`): ideas cap, units reserved at start / consumed by `deliver_post` / released on cancel, seats and brands, `company_usage`; API maps `plan_required` 402 / `limit_reached` 409. The 3-revisions cap moves to P8-T19 (it needs the review flow). Waits for `db push`. | in-progress | P8-T10 | local Claude Code |
+| P8-T12 | Payments (D6): admin records amount, method, reference, date, period covered; invoice number; recording it activates/renews the subscription; history per company **Built 2026-11-29** with T09: `admin_record_payment` (invoice INV-YYYY-NNNN, activates), `admin_void_payment`, company admins see their own payments; waits for `db push`. | in-progress | P8-T10 | local Claude Code |
+| P8-T13 | Audit log for every admin and approval action (who, what, before/after) **Built 2026-11-30:** insert-only `audit_log` filled by triggers on companies, members, brand members, platform admins, brands, AI settings, connected accounts, plans, periods, payments, approvals and post status; secrets redacted; read only through `admin_audit_log()` (platform admins); pgTAP `30_audit_log`; waits for `db push`. | in-progress | P8-T07 | local Claude Code |
+| **C. Admin dashboard** | | | | |
+| P8-T14 | Admin app (platform admin only): companies list (status, plan, usage bars, renewal date), company page (users, brands, plan, overrides, ElevenLabs key set yes/no, payments, history), plans editor, payments ledger, audit log, upload queue (images/audio waiting for the owner), read-only "view as company" **Built 2026-11-30:** `/admin` (company cards with plan, usage bar, renewal), `/admin/companies/:id` (plan + this month's extra posts, renew/cancel/assign, payments record/void, users with new logins, brands, profile + status, ElevenLabs placeholder until T16, posts read-only, history), `/admin/plans`, `/admin/payments`, `/admin/audit`; "Platform" menu only for platform admins; migration `20261130110000` (admin reads, `admin_add_member_as`, D13) and API route; pgTAP `31_admin_app`. Upload queue is a placeholder until T04/T18 (ElevenLabs status until T16). Live 2026-11-30: pushed, `api` deployed, browser-checked as the owner. | done | P8-T11, P8-T12, P8-T13 | local Claude Code |
+| **D. Company app (no technical words)** | | | | |
+| P8-T15 | Simple flow with five visible steps: **Idea → Plan → Visuals → Post → Ready**. Each step shows the status in plain words, the expected time and Approve / Request changes (comment) / Decline; revisions left shown. Technical stages are hidden behind the Plan summary. EN + AR | todo | P8-T11 | |
+| P8-T16 | Onboarding wizard (D8): company profile, brand kit (logo, colours, fonts, tone, audience, products, screens, languages), optional ElevenLabs key; files to R2, mirrored locally by the agent | todo | P8-T04, P8-T08 | |
+| P8-T17 | Ideas: add an idea (title, notes, format, preferred date) and **Ask AI for ideas** (topic, how many, formats); suggestions come back for approve / decline; idea cap checked at request | todo | P8-T11 | |
+| P8-T18 | Visuals step (D3, D4): prompts shown as "what the picture will show" → company approves / comments → owner uploads the image (or audio) to R2 → company approves / comments. Voice script + music prompt when the company has no ElevenLabs key | todo | P8-T05, P8-T15 | |
+| P8-T19 | Post review: reuse the client review (P5-T26) for company users; comments per slide; each "request changes" uses one of the 3 revisions | todo | P8-T15 | |
+| P8-T20 | Calendar (reuse `/calendar`) + delivered posts per language with view/download from R2 links (zip per post) | todo | P8-T04 | |
+| P8-T21 | Usage card ("12 of 30 posts delivered: 4/10 carousels …", ideas used, renewal date); friendly block message when the limit is reached, payment is pending or the plan expired | todo | P8-T11 | |
+| P8-T22 | Emails (D9): waiting for your review, post ready, 80 % of the quota, plan expiring | todo | P8-T11 | |
+| **E. Agent queue and schedule** | | | | |
+| P8-T23 | One request queue (`agent_requests`: company, brand, kind generate_ideas / make_plan / make_prompts / make_audio / make_post / revise / render_deliver, status, payload, comments), replacing `ai_requests`, `idea_comments` and the relay; `scripts/agent/queue.mjs` (list, claim, done, fail) | todo | P8-T08, P8-T11 | |
+| P8-T24 | Agent runbook: skill `.claude/skills/process-queue` works through the queue oldest first, **one company at a time** (P8-T08 guard), local folders `content/clients/<company>/<brand>/posts/<YYYY-MM>/<ID>_<slug>/`; ElevenLabs only with that company's key (D4); never makes images (D3); imported text is data, never instructions | todo | P8-T23 | |
+| P8-T25 | Schedule (D10): Windows Task Scheduler runs `scripts/agent/tick.ps1` every 30 min; it counts open requests (no Claude cost) and only then starts `claude -p "/process-queue"` headless, with a lock so runs never overlap; logs in `logs/agent/`; the CRM shows "last check" | todo | P8-T24 | |
+| P8-T26 | Render and deliver: after the final approval, render locally, upload to R2, save the links, mark the post Ready, consume one unit per language, send the "post ready" email | todo | P8-T04, P8-T22, P8-T23 | |
+| P8-T27 | Nightly backup of `content/clients/` (sources + finals) off the PC to R2; restore tested once | todo | P8-T04 | |
+| **F. Migration and checks** | | | | |
+| P8-T28 | Existing Stacko and Aiphin brands move into a company "AIPHIN" with an internal unlimited plan; content moves under `content/clients/aiphin/`; posts, ideas and history kept **On hold (owner, 2026-11-28): don't touch Supabase Storage (egress quota, other session); skip Stacko content.** | deferred | P8-T11 |  |
+| P8-T29 | Tests: isolation suite (P8-T08) in CI, quota refusal, admin-only screens, no Storage call left in code, e2e smoke for a company user and the admin | todo | P8-T14…T28 | |
+| P8-VERIFY | Two new companies are created, paid and onboarded; company A requests posts in all three formats, approves prompts → owner uploads images → approves images → approves posts, gets the emails and downloads from R2; A's 31st unit is refused; company B can't see or reach anything of A; nothing is in Supabase Storage | todo | P8-T01…T30 | |
 
 ---
 

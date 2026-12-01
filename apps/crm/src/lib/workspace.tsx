@@ -12,6 +12,8 @@ interface WorkspaceValue {
   workspaceName: string | null;
   role: MemberRole | null;
   can: (action: "edit" | "admin") => boolean;
+  /** P8-T14: the AIPHIN owner, who manages companies, plans and payments (not a company role). */
+  isPlatformAdmin: boolean;
   loading: boolean;
 }
 
@@ -45,8 +47,22 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         .order("created_at");
       if (error) throw error;
       const rows = (data ?? []) as unknown as WorkspaceMembership[];
-      // Every sign-up also gets a personal workspace; the team's one comes first.
+      // Older accounts also have a personal workspace; the team's one comes first.
       return rows.find((m) => m.workspaces.created_by !== userId) ?? rows[0] ?? null;
+    },
+  });
+
+  // RLS shows a user only their own platform_admins row, so this is "am I a platform admin".
+  const platformAdmin = useQuery({
+    queryKey: ["platform-admin", userId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("platform_admins")
+        .select("user_id")
+        .eq("user_id", userId)
+        .maybeSingle();
+      if (error) return false;
+      return !!data;
     },
   });
 
@@ -64,7 +80,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     role,
     can: (action) =>
       action === "admin" ? role === "admin" : role === "admin" || role === "editor",
-    loading: profile.isLoading || membership.isLoading,
+    isPlatformAdmin: platformAdmin.data === true,
+    loading: profile.isLoading || membership.isLoading || platformAdmin.isLoading,
   };
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
 }

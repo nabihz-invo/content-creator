@@ -19,6 +19,7 @@ import importedReview from "./vendor/schemas/api/imported-review.request.schema.
 import discardImported from "./vendor/schemas/api/discard-imported.request.schema.json" with { type: "json" };
 import publishDate from "./vendor/schemas/api/publish-date.request.schema.json" with { type: "json" };
 import addClient from "./vendor/schemas/api/add-client.request.schema.json" with { type: "json" };
+import addMember from "./vendor/schemas/api/add-member.request.schema.json" with { type: "json" };
 import declineIdea from "./vendor/schemas/api/decline-idea.request.schema.json" with { type: "json" };
 
 // deno-lint-ignore no-explicit-any
@@ -50,6 +51,7 @@ const schemas = {
   publishDate,
   declineIdea,
   addClient,
+  addMember,
 } as const;
 export type SchemaName = keyof typeof schemas;
 

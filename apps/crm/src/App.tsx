@@ -3,6 +3,11 @@ import { createBrowserRouter, Navigate, RouterProvider } from "react-router";
 import { Toaster } from "sonner";
 import { AppShell } from "@/components/layout/AppShell";
 import { ListSkeleton } from "@/components/States";
+import { AdminAuditPage } from "@/features/admin/AdminAuditPage";
+import { AdminCompaniesPage } from "@/features/admin/AdminCompaniesPage";
+import { AdminCompanyPage } from "@/features/admin/AdminCompanyPage";
+import { AdminPaymentsPage } from "@/features/admin/AdminPaymentsPage";
+import { AdminPlansPage } from "@/features/admin/AdminPlansPage";
 import { LoginPage } from "@/features/auth/LoginPage";
 import { BrandDetailPage } from "@/features/brands/BrandDetailPage";
 import { BrandsPage } from "@/features/brands/BrandsPage";
@@ -52,6 +57,12 @@ const router = createBrowserRouter([
         path: "monitor",
         element: <MonitorPage />,
       },
+      // P8-T14: platform admin only (each page and every admin RPC checks it)
+      { path: "admin", element: <AdminCompaniesPage /> },
+      { path: "admin/companies/:id", element: <AdminCompanyPage /> },
+      { path: "admin/plans", element: <AdminPlansPage /> },
+      { path: "admin/payments", element: <AdminPaymentsPage /> },
+      { path: "admin/audit", element: <AdminAuditPage /> },
       { path: "*", element: <Navigate to="/" replace /> },
     ],
   },

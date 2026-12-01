@@ -4,8 +4,25 @@ set search_path = public, extensions, tests;
 create schema if not exists tests;
 grant usage on schema tests to anon, authenticated, service_role;
 
--- Creates an auth user (the signup trigger creates profile + personal workspace).
+-- Creates an auth user (the signup trigger creates the profile) plus a test workspace with the user as
+-- admin. Since P8-T07 a real new account gets no workspace (no self sign-up; the platform admin adds
+-- people to companies), so the helper makes the workspace the older tests rely on.
 create or replace function tests.create_user(p_email text)
+returns uuid language plpgsql security definer set search_path = '' as $$
+declare uid uuid := gen_random_uuid(); ws uuid;
+begin
+  insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
+  values (uid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', p_email,
+          jsonb_build_object('display_name', split_part(p_email, '@', 1)), now(), now());
+  -- internal + active: no plan limits (P8-T11), as before; plan tests make customer companies themselves
+  insert into public.workspaces (name, created_by, kind, status) values (split_part(p_email, '@', 1) || '''s workspace', uid, 'internal', 'active')
+    returning id into ws;
+  insert into public.workspace_members (workspace_id, user_id, role) values (ws, uid, 'admin');
+  return uid;
+end $$;
+
+-- A bare account, as a real new account is since P8-T07: profile only, no workspace.
+create or replace function tests.create_account(p_email text)
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare uid uuid := gen_random_uuid();
 begin

@@ -28,7 +28,10 @@ vi.mock("@/lib/supabase", () => ({
     }),
   },
 }));
-vi.mock("@/lib/workspace", () => ({ useWorkspace: () => ({ workspaceId: "ws", userId: "me" }) }));
+const who = vi.hoisted(() => ({ isPlatformAdmin: true }));
+vi.mock("@/lib/workspace", () => ({
+  useWorkspace: () => ({ workspaceId: "ws", userId: "me", isPlatformAdmin: who.isPlatformAdmin }),
+}));
 vi.mock("@/lib/queries", () => ({
   useBrands: () => ({
     data: [
@@ -54,6 +57,7 @@ describe("TeamCard", () => {
   afterEach(cleanup);
   beforeEach(() => {
     vi.clearAllMocks();
+    who.isPlatformAdmin = true;
     insert.mockResolvedValue({ error: null });
     del.mockResolvedValue({ error: null });
     rpc.mockResolvedValue({
@@ -114,5 +118,14 @@ describe("TeamCard", () => {
       expect(addClient).toHaveBeenCalledWith("ws", "client@brand.com", ["aiphin"]),
     );
     expect(rpc).not.toHaveBeenCalledWith("add_workspace_member", expect.anything());
+  });
+
+  it("a company admin (not the platform admin) can only add client logins (D13)", async () => {
+    who.isPlatformAdmin = false;
+    show();
+    await screen.findByText("Sam");
+    const options = [...document.getElementById("team-role")!.querySelectorAll("option")].map((o) => o.value);
+    expect(options).toEqual(["client"]);
+    expect(screen.getByText(/ask AIPHIN/)).toBeInTheDocument();
   });
 });

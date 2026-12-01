@@ -12,6 +12,8 @@ export type ErrorCode =
   | "idempotency_conflict"
   | "payload_too_large"
   | "rate_limited"
+  | "plan_required"
+  | "limit_reached"
   | "internal";
 
 const STATUS: Record<ErrorCode, number> = {
@@ -26,6 +28,9 @@ const STATUS: Record<ErrorCode, number> = {
   idempotency_conflict: 409,
   payload_too_large: 413,
   rate_limited: 429,
+  // P8-T11: no active paid plan (pending payment, expired month, paused company) / plan limit used up
+  plan_required: 402,
+  limit_reached: 409,
   internal: 500,
 };
 

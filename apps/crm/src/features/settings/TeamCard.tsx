@@ -17,16 +17,18 @@ import { supabase } from "@/lib/supabase";
 import { useWorkspace } from "@/lib/workspace";
 import type { MemberRole, WorkspaceMember } from "@/types/db";
 
-const ROLES: MemberRole[] = ["admin", "editor", "reviewer", "client"];
+const ROLES: MemberRole[] = ["admin", "editor", "reviewer", "viewer", "client"];
 
 /** Admins add people to the workspace and choose which brands each person works on. */
 export function TeamCard() {
   const { t } = useI18n();
-  const { workspaceId, userId } = useWorkspace();
+  const { workspaceId, userId, isPlatformAdmin } = useWorkspace();
+  // D13 (P8-T14): only the platform admin adds team members; a company admin adds client logins.
+  const addRoles: MemberRole[] = isPlatformAdmin ? ROLES : ["client"];
   const brands = useBrands(workspaceId);
   const qc = useQueryClient();
   const [email, setEmail] = useState("");
-  const [newRole, setNewRole] = useState<MemberRole>("editor");
+  const [newRole, setNewRole] = useState<MemberRole>(isPlatformAdmin ? "editor" : "client");
   // A client (P5-T26) is added with their brands; the account is created for them.
   const [newBrands, setNewBrands] = useState<string[]>([]);
   const isClient = newRole === "client";
@@ -146,7 +148,7 @@ export function TeamCard() {
               value={newRole}
               onChange={(e) => setNewRole(e.target.value as MemberRole)}
             >
-              {ROLES.map((r) => (
+              {addRoles.map((r) => (
                 <option key={r} value={r}>
                   {t(`role.${r}`)}
                 </option>
@@ -187,6 +189,7 @@ export function TeamCard() {
         </form>
         <p className="text-sm text-muted-foreground">
           {t(isClient ? "team.clientHint" : "team.signInFirst")}
+          {!isPlatformAdmin && ` ${t("team.askAiphin")}`}
         </p>
 
         {members.isError ? (

@@ -93,13 +93,15 @@ select tests.as_user(:'admin');
 select is((select count(*)::int from public.content_projects where id in (:'p_stacko', :'p_aiphin', :'p_none')), 3, 'admin sees every project');
 select tests.reset_role();
 
--- Managing the team
+-- Managing the team (D13, P8-T14: only a platform admin adds people; the owner is both)
+select tests.reset_role();
+insert into public.platform_admins (user_id) values (:'admin');
 select tests.as_user(:'stacko_ed');
 select throws_ok(format($$select * from public.list_workspace_members(%L)$$, :'ws'), 'P0001', null, 'editor cannot list members');
 select tests.as_user(:'admin');
 select is((select array_length(brand_ids, 1) from public.list_workspace_members(:'ws') where email = 'bm-both@example.com'), 2, 'list shows linked brands');
 select throws_ok(format($$select public.add_workspace_member(%L, 'nobody@example.com', 'editor')$$, :'ws'),
-  'P0001', 'no_account: nobody@example.com has not signed in yet', 'email without an account is refused');
+  'P0001', 'no_account: nobody@example.com has no account yet', 'email without an account is refused');
 select is(public.add_workspace_member(:'ws', 'BM-NEW@example.com', 'editor'), :'newcomer'::uuid, 'admin adds a member by email');
 insert into public.brand_members (brand_id, user_id) values (:'aiphin', :'newcomer');
 delete from public.workspace_members where workspace_id = :'ws' and user_id = :'newcomer';

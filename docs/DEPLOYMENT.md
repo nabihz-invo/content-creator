@@ -103,6 +103,16 @@ npx supabase functions deploy api
 npx supabase functions deploy telegram-webhook
 ```
 
+On the owner's PC: Docker doesn't run, so add `--use-api`; and the CLI's default login is another
+Supabase account (a `403 … necessary privileges` error), so use this project's token from
+`supabase/.env.local` for the one command (PowerShell, from `content-creation/`):
+
+```powershell
+$env:SUPABASE_ACCESS_TOKEN = ((Select-String -Path supabase\.env.local -Pattern '^SUPABASE_ACCESS_TOKEN=').Line -split '=', 2)[1].Trim('"')
+npx supabase functions deploy api --use-api
+Remove-Item Env:SUPABASE_ACCESS_TOKEN
+```
+
 ## 7. Importing an existing content plan
 
 ```bash

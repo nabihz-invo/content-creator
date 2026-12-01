@@ -1,5 +1,9 @@
 import {
+  Building2,
   CalendarDays,
+  CreditCard,
+  History,
+  Layers,
   Clapperboard,
   Gauge,
   Images,
@@ -69,11 +73,24 @@ const SECTIONS: { label: MessageKey; items: NavItem[] }[] = [
   },
 ];
 
+// P8-T14: shown only to platform admins (the AIPHIN owner)
+const ADMIN_SECTION: { label: MessageKey; items: NavItem[] } = {
+  label: "nav.section.platform",
+  items: [
+    { to: "/admin", label: "nav.admin.companies", icon: Building2, end: true },
+    { to: "/admin/plans", label: "nav.admin.plans", icon: Layers },
+    { to: "/admin/payments", label: "nav.admin.payments", icon: CreditCard },
+    { to: "/admin/audit", label: "nav.admin.audit", icon: History },
+  ],
+};
+
 function Nav({ onNavigate }: { onNavigate?: () => void }) {
   const { t } = useI18n();
+  const { isPlatformAdmin } = useWorkspace();
+  const sections = isPlatformAdmin ? [...SECTIONS, ADMIN_SECTION] : SECTIONS;
   return (
     <nav className="flex flex-col gap-6 px-3" aria-label={t("nav.menu")}>
-      {SECTIONS.map((section) => (
+      {sections.map((section) => (
         <div key={section.label}>
           <div className="mb-2 px-3 text-[11px] font-semibold tracking-wider text-sidebar-foreground/50 uppercase">
             {t(section.label)}

@@ -64,16 +64,21 @@ export function makeDeps(net?: Net): TestDeps {
   };
 }
 
-/** Creates an auth user (trigger bootstraps profile + admin workspace). */
+/**
+ * Creates an auth user (the trigger makes the profile) and a test workspace with the user as admin.
+ * Since P8-T07 a new account gets no workspace of its own (no self sign-up), so the helper adds one.
+ */
 export async function createUser(prefix = "user"): Promise<{ id: string; workspaceId: string }> {
   const id = crypto.randomUUID();
   await sql`
     insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
     values (${id}, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
             ${`${prefix}-${id.slice(0, 8)}@example.com`}, '{}'::jsonb, now(), now())`;
-  const [ws] = await sql<
-    { id: string }[]
-  >`select id from public.workspaces where created_by = ${id}`;
+  const [ws] = await sql<{ id: string }[]>`
+    insert into public.workspaces (name, created_by, kind, status)
+    values (${`${prefix}'s workspace`}, ${id}, 'internal', 'active')
+    returning id`;
+  await sql`insert into public.workspace_members (workspace_id, user_id, role) values (${ws!.id}, ${id}, 'admin')`;
   return { id, workspaceId: ws!.id };
 }
 

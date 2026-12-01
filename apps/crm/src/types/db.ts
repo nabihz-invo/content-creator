@@ -2,7 +2,7 @@
 import type { ProjectStatus, Stage } from "@cc/shared";
 
 /** "client" (P5-T26): someone from the brand who only reviews the approved posts in a calendar. */
-export type MemberRole = "admin" | "editor" | "reviewer" | "client";
+export type MemberRole = "admin" | "editor" | "reviewer" | "viewer" | "client";
 export type InputSource = "manual" | "telegram" | "csv" | "url";
 export type ContentType = "static" | "carousel" | "video";
 
