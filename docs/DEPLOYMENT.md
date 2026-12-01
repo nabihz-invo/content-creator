@@ -88,6 +88,19 @@ Remove-Item Env:SUPABASE_ACCESS_TOKEN
    (P8-T25) runs it daily.
 4. Cloudflare billing alert (Manage account → Billing → notifications) at a few dollars.
 
+### Company brand kits on this PC (P8-T16, D8)
+
+After a company finishes its setup (or changes it), mirror its kit so the agent reads it locally:
+
+```bash
+node --env-file=workers/.env scripts/brand/mirror-kit.mjs <company slug>   # or --all; --dry-run, --prune
+```
+
+It writes `content/clients/<slug>/brand/company.json`, `<brand>/kit.json` and the logo, fonts and
+screens under `<brand>/files/` (only changed files, checked by sha256, through the company guard).
+`content/clients/` is git-ignored: customer files stay on this PC and in the nightly backup (P8-T27).
+The ElevenLabs key is never written to disk; the agent asks for it with `company_secret()`.
+
 ## 7. Importing an existing content plan
 
 ```bash

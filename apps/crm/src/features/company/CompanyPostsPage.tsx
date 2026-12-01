@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Building2 } from "lucide-react";
 import { Link } from "react-router";
 import { EmptyState, ErrorState, ListSkeleton, PageHeader } from "@/components/States";
 import { Badge } from "@/components/ui/badge";
@@ -6,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
 import { useWorkspace } from "@/lib/workspace";
 import { useCompanyPosts } from "./queries";
+import { useCompanyProfile } from "./setup/setup-data";
 import { StepTracker } from "./StepTracker";
 import { type CompanyPost, plainTitle, statusKey, type StepState } from "./steps";
 
@@ -20,8 +22,10 @@ export const STATE_BADGE: Record<StepState, "warning" | "secondary" | "success" 
 /** All of the company's posts, grouped by whose turn it is (P8-T15). */
 export function CompanyPostsPage() {
   const { t } = useI18n();
-  const { workspaceId } = useWorkspace();
+  const { workspaceId, role } = useWorkspace();
   const posts = useCompanyPosts(workspaceId);
+  const profile = useCompanyProfile(workspaceId);
+  const needsSetup = role === "admin" && !!profile.data && !profile.data.onboarded_at;
   const [showStopped, setShowStopped] = useState(false);
 
   if (posts.isLoading) return <ListSkeleton rows={5} />;
@@ -31,6 +35,20 @@ export function CompanyPostsPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t("company.posts.title")} subtitle={t("company.posts.description")} />
+      {needsSetup && (
+        <Link
+          to="/setup"
+          data-testid="setup-banner"
+          className="flex items-center gap-3 rounded-lg border border-primary/30 bg-primary/5 px-4 py-3 text-sm hover:bg-primary/10"
+        >
+          <Building2 className="size-5 shrink-0 text-primary" />
+          <span className="flex-1">
+            <span className="font-medium">{t("setup.banner.title")}</span>{" "}
+            <span className="text-muted-foreground">{t("setup.banner.body")}</span>
+          </span>
+          <span className="font-medium text-primary">{t("setup.banner.action")}</span>
+        </Link>
+      )}
       {list.length === 0 && <EmptyState message={t("company.posts.empty")} />}
       {GROUPS.map((g) => {
         const items = list.filter((p) => p.post_step_state === g);

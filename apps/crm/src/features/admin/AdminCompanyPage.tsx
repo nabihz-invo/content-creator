@@ -28,6 +28,7 @@ import {
   type Subscription,
 } from "./admin-api";
 import { AdminOnly, AuditChanges, formatDate, formatMoney, StateBadge, UsageBars } from "./parts";
+import { useSecretStatus } from "@/features/company/setup/setup-data";
 
 const onError = (e: Error) => toast.error(e.message);
 // The local calendar day (toISOString is UTC: in Beirut after midnight it still gives yesterday)
@@ -663,18 +664,7 @@ function CompanyView({ id }: { id: string }) {
             </CardContent>
           </Card>
           <ProfileCard company={company} />
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <KeyRound className="size-4" />
-                {t("admin.voice.title")}
-              </CardTitle>
-              <CardDescription>{t("admin.voice.later")}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Badge variant="outline">{t("admin.voice.notSet")}</Badge>
-            </CardContent>
-          </Card>
+          <VoiceKeyCard companyId={company.id} />
         </div>
       </div>
 
@@ -722,4 +712,29 @@ function CompanyView({ id }: { id: string }) {
 export function AdminCompanyPage() {
   const { id } = useParams();
   return <AdminOnly>{id && <CompanyView id={id} />}</AdminOnly>;
+}
+
+/** Whether the company gave an ElevenLabs key (P8-T16); the key itself is never shown. */
+function VoiceKeyCard({ companyId }: { companyId: string }) {
+  const { t } = useI18n();
+  const status = useSecretStatus(companyId, true);
+  const key = status.data?.find((s) => s.kind === "elevenlabs");
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <KeyRound className="size-4" />
+          {t("admin.voice.title")}
+        </CardTitle>
+        <CardDescription>{t("admin.voice.later")}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        {key ? (
+          <Badge variant="success">{t("setup.voice.set", { hint: key.hint })}</Badge>
+        ) : (
+          <Badge variant="outline">{t("admin.voice.notSet")}</Badge>
+        )}
+      </CardContent>
+    </Card>
+  );
 }

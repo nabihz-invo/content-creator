@@ -148,5 +148,6 @@ See `docs/adr/0003-job-queue.md`.
 | Anthropic key for Claude Code | creative-worker env only | generated workspace env |
 | Telegram bot token + webhook secret | Edge Function secrets | browser |
 | R2 keys (ADR-0013) | Edge Function secrets, `workers/.env` | browser, git |
+| A company's ElevenLabs key (P8-T16) | Supabase Vault (`company_secrets`); read by the agent with `company_secret()` (service role) | browser (only the last 4 are shown), disk, git |
 
 Each component ships an `.env.example` listing variable **names** only.

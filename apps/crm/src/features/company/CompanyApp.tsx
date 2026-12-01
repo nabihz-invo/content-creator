@@ -1,7 +1,14 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Languages, LogOut, Moon, Sun } from "lucide-react";
+import { Building2, Languages, LogOut, Moon, Sun } from "lucide-react";
 import { useMemo } from "react";
-import { createBrowserRouter, Link, Navigate, Outlet, RouterProvider } from "react-router";
+import {
+  createBrowserRouter,
+  Link,
+  Navigate,
+  Outlet,
+  RouterProvider,
+  useNavigate,
+} from "react-router";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -19,6 +26,7 @@ import { useWorkspace } from "@/lib/workspace";
 import type { MessageKey } from "@/lib/i18n/en";
 import { CompanyPostPage } from "./CompanyPostPage";
 import { CompanyPostsPage } from "./CompanyPostsPage";
+import { SetupPage } from "./setup/SetupPage";
 
 /**
  * The CRM for users of a customer company (P8-T15): their posts, each with five plain steps
@@ -34,6 +42,7 @@ export function CompanyApp() {
           children: [
             { index: true, element: <CompanyPostsPage /> },
             { path: "posts/:id", element: <CompanyPostPage /> },
+            { path: "setup", element: <SetupPage /> },
             { path: "*", element: <Navigate to="/" replace /> },
           ],
         },
@@ -49,6 +58,7 @@ function CompanyShell() {
   const { signOut, session } = useAuth();
   const { profile, workspaceName, userId, role } = useWorkspace();
   const qc = useQueryClient();
+  const navigate = useNavigate();
 
   async function toggleLanguage() {
     const next = locale === "ar" ? "en" : "ar";
@@ -96,6 +106,12 @@ function CompanyShell() {
               {role && <div className="mt-1">{t(`role.${role}` as MessageKey)}</div>}
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
+            {role === "admin" && (
+              <DropdownMenuItem onSelect={() => navigate("/setup")}>
+                <Building2 />
+                {t("setup.menu")}
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem onSelect={() => void signOut()}>
               <LogOut />
               {t("auth.signOut")}

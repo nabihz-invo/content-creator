@@ -35,6 +35,7 @@ CSV reporting, and idempotency.
 | `idempotency_keys` | `key, scope, request_hash, response JSONB, created_at` — dedupes API retries |
 | `ai_settings` | per-workspace model + prompt version per stage (admin-managed) |
 | `tags`, `project_tags` | inbox tagging |
+| `company_secrets` | P8-T16: a company's ElevenLabs key: Vault secret id + last 4 characters; no grants, read through `company_secret_status()` (admins) and `company_secret()` (service role) |
 | `post_reviews` | P8-T15: a company's decisions per post (step idea/plan/visuals/post, approved/changes_requested/declined, comment, actor); insert-only, audited; counts the 3 rounds of changes (ADR-0015) |
 
 `brands` and `content_projects` get a `workspace_id` column.
@@ -130,6 +131,8 @@ manifest — enforced by constraint trigger.
 | `recover_jobs()` | API `/internal/recover` (job runner, every minute) | Requeue expired leases, escalate exhausted ones. |
 | `log_event(project, type, data, actor, job)` | API | Append to `workflow_events`. |
 | `post_step(project)` / `post_step_state(project)` / `post_revisions_left(project)` | CRM (computed columns) | P8-T15: the company's step (idea, plan, visuals, post, ready, cancelled), whose turn (your_turn, working, done, stopped) and rounds of changes left. |
+| `company_update_profile(company, profile)` · `company_save_brand_kit(company, brand, kit)` · `company_finish_onboarding(company)` | CRM (company admin) | P8-T16: profile (not slug/kind/status), brand kit merged into `brand_settings` (languages, audiences, products, voice tone/dont, palette, typography; other keys kept), finish when there is a contact email and a brand. |
+| `company_set_secret` / `company_clear_secret` / `company_secret_status(company)` / `company_secret(company, kind)` | CRM (company admin, platform admin) / agent | P8-T16: ElevenLabs key in Vault; status shows the last 4 only; the value only for the service role. |
 | `review_step(actor, project, step, decision, comment)` | API | P8-T15: the company's approve / request changes / decline; checks step, role and the 3 rounds, records `post_reviews`, then runs the existing action (ADR-0015). |
 
 All of the above are `security definer`, `search_path = ''`, executable by
