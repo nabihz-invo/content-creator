@@ -14,6 +14,12 @@ Template:
 
 ---
 
+## 2026-12-01 — P8-T04 Company files on R2 — done (P8-T30 stays in progress)
+- Agent/branch: local Claude Code (main)
+- Changes: none to the code since the last entry except the delete fix (`1d40730`: the API's delete runs in one transaction, so a refused R2 delete leaves the record unchanged). Owner pushed `20261201100000`, set the R2 function secrets (first `R2_BUCKET` was wrong, fixed), added the bucket CORS rule on `stacko-content` and deployed `api`.
+- Verification: end-to-end test as the owner through the live API: upload link (no R2 key returned), CORS preflight from `http://localhost:5173` (204), PUT straight to R2, not viewable before confirming, confirm (size read from R2), view link returns the same bytes, download name, 11 MB image and unknown type refused (422), delete, old link 404, no new link for a deleted file — 13/13. `r2.mjs` put/ls/get/usage/rm/clean passed earlier. Nothing left in the bucket.
+- Open (T30): 7 GB warning email with T22; Cloudflare billing alert (owner); daily `r2.mjs clean` with T25. Add the production CRM address to the bucket CORS rule when it exists.
+
 ## 2026-12-01 — P8-T04 + P8-T30 Company files on R2 and the usage guard — in progress (waits for push, secrets, CORS, deploy)
 - Agent/branch: local Claude Code (main, uncommitted)
 - Changes: migration `20261201100000_P8-T04_files.sql`: `public.files` (key `companies/<company>/<kind>/<file>/<name>`, check constraint keeps it in the company), RLS via `private.file_visible` (brand access; clients only delivered files of posts shown to them; backups nobody), service-role functions with the caller passed in (`private.act_as` so auth.uid() and the audit log see them): `file_request_upload` (who uploads which kind, type and size caps, 9 GB bucket cap, plan `storage_mb`), `file_mark_ready` (real size must match), `file_for_download` (410 after 90 days), `file_delete`, `files_to_clean`, `file_mark_removed`; `admin_storage_usage()`; audit trigger. API `api/files-routes.ts` (uploads, complete, url, delete) and `_shared/r2.ts` (SigV4 presign + signed calls, WebCrypto); error codes `conflict`, `gone`; schema `file-upload.request`. Owner tool `scripts/r2/r2.mjs` (put, get, ls, rm, clean, usage) on `scripts/r2/s3.mjs`. CRM `lib/files.ts` (upload with checksum → PUT → complete, links, delete) and the storage bar on Platform → Companies. ADR-0013, API.md, DEPLOYMENT.md (secrets, bucket CORS, clean-up, billing alert).
