@@ -13,6 +13,7 @@ import { BrandDetailPage } from "@/features/brands/BrandDetailPage";
 import { BrandsPage } from "@/features/brands/BrandsPage";
 import { CalendarPage } from "@/features/calendar/CalendarPage";
 import { ClientApp } from "@/features/calendar/ClientApp";
+import { CompanyApp } from "@/features/company/CompanyApp";
 import { InboxPage } from "@/features/inbox/InboxPage";
 import { VisualLibraryPage } from "@/features/library/VisualLibraryPage";
 import { MediaLibraryPage } from "@/features/media/MediaLibraryPage";
@@ -68,9 +69,12 @@ const router = createBrowserRouter([
   },
 ]);
 
-/** Client accounts (P5-T26) get their own app with only the calendar; everyone else the full CRM. */
+/**
+ * Client accounts (P5-T26) get their own app with only the calendar; users of a customer company
+ * (P8-T15) the simple company app; AIPHIN's team and the platform admin the full CRM.
+ */
 function RoleRouter() {
-  const { role, loading } = useWorkspace();
+  const { role, loading, workspaceKind, isPlatformAdmin } = useWorkspace();
   if (loading) {
     return (
       <div className="mx-auto max-w-md p-10">
@@ -78,7 +82,9 @@ function RoleRouter() {
       </div>
     );
   }
-  return role === "client" ? <ClientApp /> : <RouterProvider router={router} />;
+  if (role === "client") return <ClientApp />;
+  if (workspaceKind === "customer" && !isPlatformAdmin) return <CompanyApp />;
+  return <RouterProvider router={router} />;
 }
 
 function Gate() {

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cc.local/schemas/api/step-review.request.schema.json",
+  "title": "POST /api/content-projects/{id}/step-review",
+  "description": "A company's decision on the step that waits for it (P8-T15).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["step", "decision"],
+  "properties": {
+    "step": { "enum": ["idea", "plan", "visuals", "post"] },
+    "decision": { "enum": ["approved", "changes_requested", "declined"] },
+    "comment": {
+      "type": "string",
+      "maxLength": 4000,
+      "description": "What should change (required for changes_requested); optional reason when declining"
+    }
+  }
+}

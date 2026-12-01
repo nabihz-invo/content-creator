@@ -164,7 +164,6 @@ export const api = {
       idempotencyKey,
     }),
 
-
   decide: (input: {
     artifact_type: "script" | "creative_version" | "media_manifest";
     artifact_id: string;
@@ -246,6 +245,22 @@ export const api = {
     }),
 
   /** A client approves, or sends back with a note, a post the team approved (P5-T26). */
+  /** P8-T15: the company's decision on the step that waits for it. */
+  stepReview: (
+    projectId: string,
+    step: "idea" | "plan" | "visuals" | "post",
+    decision: "approved" | "changes_requested" | "declined",
+    comment?: string,
+  ) =>
+    apiRequest<{
+      project_id: string;
+      step: string;
+      state: string;
+      status: string;
+      revisions_left: number;
+    }>(`/content-projects/${projectId}/step-review`, {
+      json: { step, decision, ...(comment ? { comment } : {}) },
+    }),
   clientReview: (projectId: string, decision: "approved" | "changes_requested", note?: string) =>
     apiRequest<{ client_review: { status: string } }>(
       `/content-projects/${projectId}/client-review`,

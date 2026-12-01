@@ -19,3 +19,4 @@ superseded), Context, Decision, Consequences. Never delete an ADR — supersede 
 | 0012 | Creative source on the owner's PC under `content/clients/<company>/creatives/` (replaces 0002) | accepted |
 | 0013 | Company files on Cloudflare R2 (signed links, `files` table, usage guard) | accepted |
 | 0014 | Retire n8n, the preview origin and the creative/render worker stages | accepted |
+| 0015 | Company steps derived (`post_step`), company decisions in `post_reviews` via `review_step` | accepted |

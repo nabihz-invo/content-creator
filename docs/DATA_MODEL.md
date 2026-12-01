@@ -35,6 +35,7 @@ CSV reporting, and idempotency.
 | `idempotency_keys` | `key, scope, request_hash, response JSONB, created_at` — dedupes API retries |
 | `ai_settings` | per-workspace model + prompt version per stage (admin-managed) |
 | `tags`, `project_tags` | inbox tagging |
+| `post_reviews` | P8-T15: a company's decisions per post (step idea/plan/visuals/post, approved/changes_requested/declined, comment, actor); insert-only, audited; counts the 3 rounds of changes (ADR-0015) |
 
 `brands` and `content_projects` get a `workspace_id` column.
 
@@ -128,6 +129,8 @@ manifest — enforced by constraint trigger.
 | `cancel_job(job, actor)` / `retry_job(job, actor)` | API (monitor) | Cancel; or requeue a `needs_attention` job and return a `failed` project to `failed_from_status`. |
 | `recover_jobs()` | API `/internal/recover` (job runner, every minute) | Requeue expired leases, escalate exhausted ones. |
 | `log_event(project, type, data, actor, job)` | API | Append to `workflow_events`. |
+| `post_step(project)` / `post_step_state(project)` / `post_revisions_left(project)` | CRM (computed columns) | P8-T15: the company's step (idea, plan, visuals, post, ready, cancelled), whose turn (your_turn, working, done, stopped) and rounds of changes left. |
+| `review_step(actor, project, step, decision, comment)` | API | P8-T15: the company's approve / request changes / decline; checks step, role and the 3 rounds, records `post_reviews`, then runs the existing action (ADR-0015). |
 
 All of the above are `security definer`, `search_path = ''`, executable by
 `service_role` only (Edge Functions authorize the user first). User-callable

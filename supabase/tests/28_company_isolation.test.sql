@@ -159,6 +159,8 @@ insert into public.usage_entries (workspace_id, subscription_id, project_id, for
   values (:'a', :'a_sub', :'a_post', 'image', 'en');
 insert into public.files (workspace_id, brand_id, project_id, kind, file_name, mime_type, size_bytes, r2_key, status)
   values (:'a', tests.default_brand(:'a'), :'a_post', 'image', 'a.png', 'image/png', 1, 'companies/' || :'a' || '/image/x/a.png', 'ready');
+insert into public.post_reviews (project_id, workspace_id, step, decision, actor_id)
+  values (:'a_post', :'a', 'post', 'approved', :'a_admin');
 insert into public.ai_requests (job_id, key, stage, params)
   select j.id, 'iso-a-req', 'analysis', '{}' from public.workflow_jobs j where j.project_id = :'a_post' limit 1;
 
@@ -225,7 +227,8 @@ select is((select array_agg(p.proname::text order by p.proname::text collate "C"
         'admin_set_member', 'admin_set_overrides', 'admin_storage_usage', 'admin_subscriptions', 'admin_update_company',
         'admin_void_payment', 'attach_library_file', 'client_posts', 'client_visible', 'company_usage',
         'delete_library_file', 'delete_library_item', 'discard_categories',
-        'inbox_stage', 'inbox_stage_counts', 'job_backoff', 'list_workspace_members', 'stage_for_status']::text[],
+        'inbox_stage', 'inbox_stage_counts', 'job_backoff', 'list_workspace_members',
+        'post_revisions_left', 'post_step', 'post_step_state', 'stage_for_status']::text[],
   'browser-callable functions are exactly the reviewed list');
 
 -- The seed reached every company-scoped table (so a zero below is not an empty table)

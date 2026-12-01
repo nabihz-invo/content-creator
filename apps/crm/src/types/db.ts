@@ -17,6 +17,8 @@ export interface Workspace {
   id: string;
   name: string;
   created_by?: string | null;
+  /** P8-T07: 'internal' (AIPHIN) or 'customer' (a company on a plan). */
+  kind?: "internal" | "customer" | null;
 }
 
 export interface WorkspaceMember {

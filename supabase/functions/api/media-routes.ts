@@ -328,6 +328,33 @@ export function registerMediaRoutes(app: Hono, deps: Deps) {
     return c.json(r);
   });
 
+  // POST /api/content-projects/:id/step-review — the company's approve / request changes / decline on
+  // the step that waits for it (P8-T15). The database checks the step, the role and the 3 revisions.
+  app.post("/content-projects/:id/step-review", async (c) => {
+    const userId = await requireUser(c.req.raw, deps.auth);
+    const id = idParam(c, "project");
+    await requireProjectRole(sql, userId, id, ["admin", "editor", "reviewer"]);
+    const input = validate<{ step: string; decision: string; comment?: string }>(
+      "stepReview",
+      await body(c),
+    );
+    const [{ r }] = (await sql`
+      select public.review_step(${userId}, ${id}, ${input.step}, ${input.decision}, ${
+      input.comment ?? null
+    }) as r`) as unknown as [
+      {
+        r: {
+          project_id: string;
+          step: string;
+          state: string;
+          status: string;
+          revisions_left: number;
+        };
+      },
+    ];
+    return c.json(r);
+  });
+
   // GET /api/content-projects/:id/imported-media/bundle?language=en|ar — zip of an approved post's
   // stored files (+ captions); recorded so the version's storage can then be freed.
   app.get("/content-projects/:id/imported-media/bundle", async (c) => {

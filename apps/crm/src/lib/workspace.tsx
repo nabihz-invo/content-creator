@@ -10,6 +10,8 @@ interface WorkspaceValue {
   profile: Profile | null;
   workspaceId: string | null;
   workspaceName: string | null;
+  /** P8-T15: customer companies get the simple company app; AIPHIN (internal) the full CRM. */
+  workspaceKind: "internal" | "customer" | null;
   role: MemberRole | null;
   can: (action: "edit" | "admin") => boolean;
   /** P8-T14: the AIPHIN owner, who manages companies, plans and payments (not a company role). */
@@ -42,7 +44,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("workspace_members")
-        .select("workspace_id, role, workspaces(id, name, created_by)")
+        .select("workspace_id, role, workspaces(id, name, created_by, kind)")
         .eq("user_id", userId)
         .order("created_at");
       if (error) throw error;
@@ -77,6 +79,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     profile: profile.data ?? null,
     workspaceId: membership.data?.workspace_id ?? null,
     workspaceName: membership.data?.workspaces?.name ?? null,
+    workspaceKind: membership.data?.workspaces?.kind ?? null,
     role,
     can: (action) =>
       action === "admin" ? role === "admin" : role === "admin" || role === "editor",
