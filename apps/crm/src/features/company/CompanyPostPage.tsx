@@ -265,7 +265,8 @@ function PlanSummary({ post }: { post: CompanyPost }) {
 function PostFiles({ projectId }: { projectId: string }) {
   const { t, locale } = useI18n();
   const media = useImportedMedia(projectId);
-  const pages = (media.data ?? []).filter(isHtml);
+  // Only pages that are stored can be shown (a released file has no page left).
+  const pages = (media.data ?? []).filter((m) => isHtml(m) && !!m.storage_path);
   const langs = [...new Set(pages.map((m) => m.language))];
   const [pick, setPick] = useState<string | null>(null);
   const lang = pick ?? (langs.includes(locale) ? locale : (langs[0] ?? null));

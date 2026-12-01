@@ -63,5 +63,5 @@ export function statusKey(step: PostStep, state: StepState): MessageKey {
 
 /** Plan-import titles start with the plan code ("EDU-01 — …"); the company only needs the words. */
 export function plainTitle(title: string): string {
-  return title.replace(/^[A-Z]{2,6}-\d+[A-Z]?\s*[—–:-]\s*/, "").trim() || title;
+  return title.replace(/^[A-Z][A-Z0-9]{1,5}-\d+[A-Z]?\s*[—–:-]\s*/, "").trim() || title;
 }

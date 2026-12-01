@@ -57,6 +57,8 @@ describe("company steps (P8-T15)", () => {
     expect(plainTitle("EDU-01 — Count stock in 5 minutes")).toBe("Count stock in 5 minutes");
     expect(plainTitle("IDEA-141: One transfer")).toBe("One transfer");
     expect(plainTitle("A plain idea")).toBe("A plain idea");
+    expect(plainTitle("E2E-01 — Weekly stock report")).toBe("Weekly stock report");
+    expect(plainTitle("E2E idea: count stock")).toBe("E2E idea: count stock");
   });
 
   it("marks done, current and later steps", () => {
