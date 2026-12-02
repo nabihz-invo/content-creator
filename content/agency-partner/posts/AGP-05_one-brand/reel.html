@@ -1,0 +1,30 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>AGP-05 · Does the page look like one brand?</title>
+<script src="/assets/map-elements/stacko-map-elements.js"></script>
+<script src="/studio/engine/sm-core.js"></script>
+<script src="/studio/engine/sm-components.js"></script>
+<script src="/agency-partner/assets/agp-reel.js"></script>
+</head><body><script>
+const R = SM.reel({ title: 'AGP-05' }), C = AGP.C;
+const G = { it: '/brands/iteam/posts/grid-preview.png', sawa: '/brands/sawa/sawa-minimarket/posts/PUZZLE/preview/grid.png', st: '/agency-partner/assets/media/stacko-grid.png' };
+const a = AGP.scene(R, 3, { name: 'hook' });
+AGP.head(a, 'Does your\nclient’s page look\nlike *one brand?*', { y: 900, size: 100, at: .1 });
+
+const grid = (label, src, ratio, d, inT) => {
+  const s = AGP.scene(R, d, { in: inT, name: label });
+  AGP.kicker(s, 'Sample · ' + label, { y: 330 });
+  const w = 880; s.image(src, { x: 540, y: 1000, w, h: Math.round(w * ratio), radius: 22, in: 'rise', at: .15 });
+  return s;
+};
+grid('Consulting agency', G.it, 1358 / 1088, 4.5, 'push-left');
+grid('Mini market', G.sawa, 1452 / 1092, 4.5, 'push-left');
+grid('Inventory software', G.st, 1358 / 1088, 4.5, 'push-left');
+
+const e = AGP.scene(R, 4.5, { in: 'zoom-out', name: 'all three' });
+[G.it, G.sawa, G.st].forEach((src, i) => e.image(src, { x: 210 + i * 330, y: 1180, w: 300, h: i === 1 ? 399 : 374, radius: 14, in: 'rise', at: .1 + i * .25 }));
+AGP.head(e, 'Three brands.\nThree identities.\n*Each one consistent.*', { y: 640, size: 80, at: .5 });
+
+const f = AGP.scene(R, 3.5, { in: 'blur', name: 'close' });
+AGP.head(f, 'A page that looks\n*as professional\nas the business.*', { y: 920, size: 96, at: .1 });
+AGP.finish(R, 18);
+</script></body></html>

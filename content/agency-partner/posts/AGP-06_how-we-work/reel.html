@@ -1,0 +1,29 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>AGP-06 · Good content starts with understanding the brand</title>
+<script src="/assets/map-elements/stacko-map-elements.js"></script>
+<script src="/studio/engine/sm-core.js"></script>
+<script src="/studio/engine/sm-components.js"></script>
+<script src="/agency-partner/assets/agp-reel.js"></script>
+</head><body><script>
+const R = SM.reel({ title: 'AGP-06' }), C = AGP.C;
+const a = AGP.scene(R, 3.2, { name: 'hook' });
+AGP.head(a, 'Good content starts\nwith *understanding\nthe brand.*', { y: 900, size: 100, at: .1 });
+
+const steps = [
+  ['Your brief', 'We learn the client’s brand, audience and goals.'],
+  ['Ideas', 'We develop the ideas and scenarios for each post.'],
+  ['Your approval', 'Drafts go to your team to review and approve.'],
+  ['Delivery', 'Final content, ready to publish under your name.'],
+];
+const b = AGP.scene(R, 11, { in: 'push-up', name: 'steps' });
+AGP.head(b, 'How we work *with your team.*', { y: 360, size: 70, at: .05 });
+steps.forEach(([t, d], i) => b.html(`<div style="width:900px;display:flex;align-items:center;gap:30px;padding:34px 40px;border-radius:30px;background:rgba(238,246,249,.06);border:2px solid rgba(121,192,222,.28)">
+  <span style="flex:none;width:84px;height:84px;border-radius:50%;background:${C.signal};color:#fff;display:grid;place-items:center;font:600 40px/1 Fraunces,serif">${i + 1}</span>
+  <div><div style="font:600 46px/1.15 Fraunces,serif;color:#fff">${t}</div><div style="font:400 32px/1.4 Inter,sans-serif;color:${C.visor};margin-top:8px">${d}</div></div></div>`,
+  { x: 540, y: 640 + i * 270, in: 'rise', at: .7 + i * 2.1 }));
+
+const c = AGP.scene(R, 4.5, { in: 'blur', name: 'close' });
+AGP.head(c, 'Your brief.\nYour client.\n*Your approval.*', { y: 860, size: 110, at: .1 });
+AGP.line(c, 'You stay in control of every piece.', { y: 1260, at: 1.2, size: 44 });
+AGP.finish(R, 10);
+</script></body></html>

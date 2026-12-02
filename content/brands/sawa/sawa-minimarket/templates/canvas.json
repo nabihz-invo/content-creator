@@ -1,0 +1,121 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-11-19T08:49:27Z"
+ },
+ "title": "SAWA Mini Market — Post Templates",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1080,
+   "h": 1080,
+   "title": "خلفية 1 · أخضر ونقاط"
+  },
+  "BG-Red-Swoosh.dc.html": {
+   "x": 1160,
+   "y": 0,
+   "w": 1080,
+   "h": 1080,
+   "title": "خلفية 2 · موجة حمراء"
+  },
+  "BG-Pattern.dc.html": {
+   "x": 2320,
+   "y": 0,
+   "w": 1080,
+   "h": 1080,
+   "title": "خلفية 3 · زخرفة بيضاء"
+  },
+  "Price-Spotlight.dc.html": {
+   "x": 0,
+   "y": 1480,
+   "w": 1080,
+   "h": 1080,
+   "title": "منتج وسعر"
+  },
+  "Discount.dc.html": {
+   "x": 1160,
+   "y": 1480,
+   "w": 1080,
+   "h": 1080,
+   "title": "خصم / تخفيض"
+  },
+  "New-Product.dc.html": {
+   "x": 2320,
+   "y": 1480,
+   "w": 1080,
+   "h": 1080,
+   "title": "منتج جديد"
+  },
+  "Story-Offer.dc.html": {
+   "x": 3480,
+   "y": 1480,
+   "w": 1080,
+   "h": 1920,
+   "title": "ستوري · عرض"
+  },
+  "Weekend-Offers.dc.html": {
+   "x": 0,
+   "y": 2960,
+   "w": 1080,
+   "h": 1080,
+   "title": "عروض متعددة (ويكند / بروموشن)"
+  },
+  "Event-Occasion.dc.html": {
+   "x": 1160,
+   "y": 2960,
+   "w": 1080,
+   "h": 1080,
+   "title": "مناسبة / حدث"
+  },
+  "Announcement.dc.html": {
+   "x": 2320,
+   "y": 2960,
+   "w": 1080,
+   "h": 1080,
+   "title": "إعلان (توظيف / خبر)"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "BG-Red-Swoosh.dc.html",
+  "BG-Pattern.dc.html",
+  "Price-Spotlight.dc.html",
+  "Discount.dc.html",
+  "New-Product.dc.html",
+  "Story-Offer.dc.html",
+  "Weekend-Offers.dc.html",
+  "Event-Occasion.dc.html",
+  "Announcement.dc.html"
+ ],
+ "notes": {
+  "bgTitle": {
+   "x": 0,
+   "y": -300,
+   "text": "Background layouts — خلفيات فارغة",
+   "kind": "title1",
+   "maxW": 3400
+  },
+  "tplTitle": {
+   "x": 0,
+   "y": 1180,
+   "text": "Post templates — قوالب المنشورات",
+   "kind": "title1",
+   "maxW": 4560
+  },
+  "howto": {
+   "x": 3480,
+   "y": 0,
+   "w": 620,
+   "text": "How to use: duplicate a template, double-click the photo to replace it with yours, double-click any text to retype it (prices, product names, dates), then export as PNG. Every post keeps the same logo, footer, phone and location so the feed stays consistent.",
+   "size": "m",
+   "fill": "green"
+  }
+ },
+ "designSystems": []
+}

@@ -1,0 +1,32 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>AGP-04 · Great ideas deserve great content</title>
+<script src="/assets/map-elements/stacko-map-elements.js"></script>
+<script src="/studio/engine/sm-core.js"></script>
+<script src="/studio/engine/sm-components.js"></script>
+<script src="/agency-partner/assets/agp-reel.js"></script>
+</head><body><script>
+const R = SM.reel({ title: 'AGP-04' }), C = AGP.C;
+const SAWA = '/brands/sawa/sawa-minimarket/posts';
+const a = AGP.scene(R, 3, { name: 'hook' });
+AGP.head(a, 'Great ideas deserve\n*great content.*', { y: 880, size: 104, at: .1 });
+
+const b = AGP.scene(R, 4.5, { in: 'push-up', name: 'input' });
+AGP.kicker(b, 'What we got', { y: 360 });
+b.image(SAWA + '/_photos/p04-salads.jpg', { x: 540, y: 880, w: 880, h: 688, radius: 28, in: 'rise', at: .2, move: 'in' });
+AGP.line(b, 'A phone photo of the salad shelf.', { y: 1400, at: .8, size: 44 });
+
+const c = AGP.scene(R, 4.5, { in: 'push-up', name: 'angle' });
+AGP.kicker(c, 'The angle we wrote', { y: 520 });
+const ar = c.text('بدكن وجبة خفيفة؟', { y: 800, size: 120, color: '#fff', fx: 'pop', at: .2, lang: 'ar' });
+AGP.line(c, '“Feel like a light meal?”', { y: 1000, at: .9, size: 46, color: C.glow });
+AGP.line(c, 'A quick, fresh meal, said the way\nthe shop’s customers actually talk.', { y: 1220, at: 1.6, size: 42 });
+
+const d = AGP.scene(R, 5, { in: 'zoom-through', name: 'output' });
+AGP.kicker(d, 'What we delivered', { y: 300 });
+d.image(SAWA + '/PUZZLE/publish/04_salads.png', { x: 540, y: 1010, w: 840, h: 1120, radius: 24, in: 'pop', at: .2, rot: -2 });
+
+const e = AGP.scene(R, 4.5, { in: 'blur', name: 'close' });
+AGP.head(e, 'An idea is just the beginning.', { y: 760, size: 84, at: .1 });
+AGP.head(e, '*We turn it into content\nworth sharing.*', { y: 1000, size: 84, at: .9 });
+AGP.finish(R, 13);
+</script></body></html>

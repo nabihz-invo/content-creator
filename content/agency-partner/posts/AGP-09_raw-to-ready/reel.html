@@ -1,0 +1,27 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>AGP-09 · From raw footage to ready-to-share</title>
+<script src="/assets/map-elements/stacko-map-elements.js"></script>
+<script src="/studio/engine/sm-core.js"></script>
+<script src="/studio/engine/sm-components.js"></script>
+<script src="/agency-partner/assets/agp-reel.js"></script>
+</head><body><script>
+const R = SM.reel({ title: 'AGP-09' }), C = AGP.C;
+const M = '/brands/sawa/sawa-minimarket/reel/media/';
+const a = AGP.scene(R, 3.4, { name: 'hook' });
+AGP.head(a, 'Your clients’ videos\nhave potential.\n*We make them\nsocial-media ready.*', { y: 900, size: 92, at: .1 });
+
+const b = AGP.scene(R, 4.8, { in: 'push-up', name: 'input' });
+AGP.kicker(b, 'What we got', { y: 330 });
+b.photos({ srcs: ['p01.jpg', 'p05.jpg', 'p09.jpg', 'p12.jpg'].map(f => M + f), x: 540, y: 1000, w: 480, h: 680, at: .2, stagger: .5 });
+AGP.line(b, 'Phone photos and a short clip\nfrom the shop floor.', { y: 1560, at: 1.2, size: 44 });
+
+const c = AGP.scene(R, 12, { in: 'zoom-through', name: 'output' });
+AGP.kicker(c, 'What we made', { y: 260 });
+c.image('/agency-partner/assets/media/sawa-reel.mp4', { x: 540, y: 920, w: 570, h: 1013, radius: 34, in: 'pop', at: .1, offset: 3.4, border: `3px solid ${C.dolphin}` });
+['Hook', 'Animated captions', 'Transitions', 'Colour and polish'].forEach((t, i) => AGP.chip(c, t, { x: i % 2 ? 750 : 330, y: 1530 + Math.floor(i / 2) * 120, at: 1 + i * 1.6 }));
+
+const d = AGP.scene(R, 4, { in: 'blur', name: 'close' });
+AGP.head(d, 'From raw footage\nto *ready-to-share\ncontent.*', { y: 880, size: 104, at: .1 });
+AGP.line(d, 'No new shoot needed.', { y: 1260, at: 1.1, size: 44 });
+AGP.finish(R, 12);
+</script></body></html>

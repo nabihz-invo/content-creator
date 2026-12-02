@@ -1,0 +1,50 @@
+/* SAWA mini market: shared post styles. Pages are served from content/ as web root. */
+@font-face { font-family: 'Cairo'; font-weight: 200 1000; font-display: block;
+  src: url('/brands/sawa/sawa-minimarket/assets/fonts/cairo-arabic-wght.woff2') format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0898-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC; }
+@font-face { font-family: 'Cairo'; font-weight: 200 1000; font-display: block;
+  src: url('/brands/sawa/sawa-minimarket/assets/fonts/cairo-latin-wght.woff2') format('woff2'); }
+
+:root { --lime:#95BF1F; --deep:#173006; --red:#D7173A; --pink:#F6B3C2; --ink:#1E2A12; --mid:#3F6A0A; --pale:#F3F8E6; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #ddd; }
+.post { position: relative; width: 1080px; height: 1080px; overflow: hidden; font-family: 'Cairo', sans-serif;
+  direction: rtl; color: var(--deep); background: var(--lime); }
+.post.tall { height: 1350px; }
+.abs { position: absolute; }
+.ltr { direction: ltr; unicode-bidi: isolate; }
+
+/* footer: location right, WhatsApp left */
+.footer { position: absolute; left: 56px; right: 56px; bottom: 38px; display: flex; align-items: center;
+  justify-content: space-between; gap: 24px; }
+.footer .loc { display: flex; align-items: center; gap: 10px; font-size: 29px; font-weight: 700; color: var(--ink); }
+.footer .wa { display: flex; align-items: center; gap: 12px; font-size: 42px; font-weight: 900; color: var(--red); direction: ltr; }
+
+/* photo card */
+.photo { position: absolute; object-fit: cover; border-radius: 44px; border: 10px solid #fff;
+  box-shadow: 0 24px 50px rgba(23,48,6,.28); }
+
+/* red starburst badge */
+.burst { position: absolute; display: flex; align-items: center; justify-content: center; color: #fff; text-align: center; }
+.burst > img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.burst > div { position: relative; font-weight: 900; line-height: 1; direction: ltr; }
+
+.pill { display: inline-block; border-radius: 999px; font-weight: 800; }
+
+/* ---------- Clean style (from the owner's own posts, 30 Nov 2026) ----------
+   Lime top + white bottom, dots arc behind ONE product, ONE red starburst,
+   headline in red + one dark line on the white area, small footer with the full-colour logo. */
+.clean { background: #fff; }
+.clean .top { position: absolute; left: 0; right: 0; top: 0; height: 640px; background: var(--lime); }
+.clean .wave { position: absolute; left: 0; width: 1080px; height: 300px; top: 470px; }
+.clean .hero { position: absolute; object-fit: cover; border-radius: 40px; border: 12px solid #fff;
+  box-shadow: 0 22px 44px rgba(23,48,6,.22); }
+.clean .headline { position: absolute; left: 60px; right: 60px; text-align: center; font-size: 66px; font-weight: 900;
+  line-height: 1.3; color: var(--red); }
+.clean .subline { position: absolute; left: 60px; right: 60px; text-align: center; font-size: 40px; font-weight: 700;
+  line-height: 1.4; color: var(--ink); }
+.foot2 { position: absolute; left: 50px; right: 50px; bottom: 34px; display: flex; align-items: center; justify-content: space-between;
+  font-size: 27px; font-weight: 700; color: var(--ink); }
+.foot2 .grp { display: flex; align-items: center; gap: 8px; }
+.foot2 img { height: 58px; width: auto; }
+.foot2 .ph { direction: ltr; }
