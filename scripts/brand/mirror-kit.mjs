@@ -27,6 +27,7 @@ import {
   assertInsideCompany,
   assertR2Key,
   assertSameCompany,
+  brandSlug,
   companyRoot,
 } from "../lib/company-scope.mjs";
 import { r2FromEnv } from "../r2/s3.mjs";
@@ -54,15 +55,7 @@ async function rest(path) {
   return data;
 }
 
-const slugify = (s) =>
-  String(s)
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[^\w\s-]/g, "")
-    .trim()
-    .replace(/[\s_]+/g, "-")
-    .replace(/-+/g, "-")
-    .slice(0, 40) || "brand";
+const slugify = brandSlug;
 const safeName = (s) =>
   basename(String(s))
     .replace(/[^\w.\- ]+/g, "_")

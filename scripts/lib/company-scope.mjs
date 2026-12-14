@@ -33,6 +33,20 @@ export function assertCompanyId(id) {
 }
 
 /** The company's local folder: content/clients/<slug>. */
+/** A brand's folder name under the company (mirror-kit, the agent's post folders). */
+export function brandSlug(name) {
+  return (
+    String(name)
+      .toLowerCase()
+      .normalize('NFKD')
+      .replace(/[^\w\s-]/g, '')
+      .trim()
+      .replace(/[\s_]+/g, '-')
+      .replace(/-+/g, '-')
+      .slice(0, 40) || 'brand'
+  );
+}
+
 export function companyRoot(slug, contentDir = CONTENT_DIR) {
   return resolve(contentDir, 'clients', assertSlug(slug));
 }

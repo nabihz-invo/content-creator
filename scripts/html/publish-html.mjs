@@ -20,8 +20,8 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { basename, join, relative } from "node:path";
-import { assertR2Key } from "../lib/company-scope.mjs";
+import { basename, join, relative, resolve as resolvePath } from "node:path";
+import { assertInsideCompany, assertR2Key, foreignReferences } from "../lib/company-scope.mjs";
 import { r2FromEnv } from "../r2/s3.mjs";
 import { makeThumb, putThumb, wantsThumb } from "../thumbs/lib.mjs";
 import {
@@ -44,8 +44,12 @@ const opt = (k) => {
   const i = argv.indexOf(`--${k}`);
   return i < 0 ? undefined : argv[i + 1] && !argv[i + 1].startsWith("--") ? argv[i + 1] : true;
 };
-const ids =
-  typeof opt("only") === "string"
+// A company's post (P8-T24): --project <post id> --dir <its folder under content/clients/<company>/>.
+const oneProject = typeof opt("project") === "string" ? opt("project") : null;
+const oneDir = typeof opt("dir") === "string" ? resolvePath(opt("dir")) : null;
+const ids = oneProject
+  ? [basename(oneDir ?? "").split("_")[0]]
+  : typeof opt("only") === "string"
     ? opt("only")
         .split(",")
         .map((s) => s.trim())
@@ -53,8 +57,11 @@ const ids =
     : [];
 const dry = Boolean(opt("dry-run"));
 const keepFiles = Boolean(opt("keep-files"));
-if (!ids.length) {
-  console.error("usage: publish-html.mjs --only ID[,ID…] [--dry-run] [--keep-files]");
+if (!ids.length || !ids[0] || (oneProject && !oneDir)) {
+  console.error(
+    "usage: publish-html.mjs --only ID[,ID…] [--dry-run] [--keep-files]\n" +
+      "       publish-html.mjs --project <post id> --dir <post folder> [--dry-run] [--keep-files]",
+  );
   process.exit(2);
 }
 
@@ -108,6 +115,7 @@ async function putAsset(project, name, buf, mime, code = null) {
 async function resolverFor(project, fonts) {
   const m = await loadKnown(project.brand_id);
   return async (rootPath, buf) => {
+    assertOwnFiles(`src="${rootPath}"`, rootPath);
     const sum = sha256(buf);
     const mime = mimeOf(rootPath);
     let row = m.get(sum);
@@ -222,9 +230,33 @@ function videoSeconds(file) {
   }
 }
 
-const projects = await api(
-  "/rest/v1/content_projects?source_metadata->>origin=eq.content_plan_import&select=id,title,status,workspace_id,brand_id,source_metadata",
-);
+const projects = oneProject
+  ? (
+      await api(
+        `/rest/v1/content_projects?id=eq.${encodeURIComponent(oneProject)}&select=id,title,status,workspace_id,brand_id,source_metadata`,
+      )
+    ).map((p) => ({ ...p, source_metadata: { ...p.source_metadata, plan_id: ids[0] } }))
+  : await api(
+      "/rest/v1/content_projects?source_metadata->>origin=eq.content_plan_import&select=id,title,status,workspace_id,brand_id,source_metadata",
+    );
+let companyDir = null;
+let companySlug = null;
+if (oneProject) {
+  if (!projects.length) throw new Error(`no post ${oneProject}`);
+  const [w] = await api(`/rest/v1/workspaces?id=eq.${projects[0].workspace_id}&select=slug`);
+  companySlug = w.slug;
+  companyDir = assertInsideCompany(w.slug, oneDir); // the folder must be inside the post's company (D11)
+}
+/** A company post may not use another company's files (D11): its R2 keys or its local folder. */
+function assertOwnFiles(text, where) {
+  if (!companySlug) return;
+  const bad = foreignReferences(text, {
+    companyId: projects[0].workspace_id,
+    slug: companySlug,
+  }).filter((b) => b.reason.startsWith("another company"));
+  if (bad.length)
+    throw new Error(`${where} uses another company's files: ${bad.map((b) => b.ref).join(", ")}`);
+}
 const brands = new Set();
 let failed = 0;
 
@@ -248,7 +280,7 @@ for (const id of ids) {
     failed++;
     continue;
   }
-  const dir = postFolder(id);
+  const dir = companyDir ?? postFolder(id);
   const pages = dir ? postPages(id, dir) : [];
   const reel =
     dir && !pages.length && existsSync(join(dir, "reel.html")) ? join(dir, "reel.html") : null;
@@ -271,7 +303,9 @@ for (const id of ids) {
     );
     const items = reel ? await reelItems(id, project, reel, existing) : [];
     for (const p of pages) {
+      assertOwnFiles(readFileSync(p.file, "utf8"), relative(CONTENT, p.file));
       const { html, assets, size } = await bundlePage(p.file, resolve, fileToken);
+      assertOwnFiles(html, relative(CONTENT, p.file));
       const sum = sha256(Buffer.from(html, "utf8"));
       const cur = same.get(`${p.language}|${p.slide}`);
       if (cur?.checksum !== sum || !cur?.has_html) stats.uploadedPages++;
