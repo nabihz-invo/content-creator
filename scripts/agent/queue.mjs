@@ -36,7 +36,7 @@ const AGENT_KINDS = [
   "make_audio",
   "make_post",
   "revise",
-  "render_deliver",
+  // render_deliver is done by scripts/agent/deliver.mjs on the tick (P8-T26), not by a session
   "analyse_social",
   "make_month_plan",
 ];

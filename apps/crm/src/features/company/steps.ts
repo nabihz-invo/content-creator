@@ -57,6 +57,8 @@ export interface CompanyPost {
 /** One plain sentence for where the post is ("We are writing the plan", "Waiting for your approval"). */
 export function statusKey(step: PostStep, state: StepState): MessageKey {
   if (step === "cancelled" || state === "stopped") return "company.status.stopped";
+  // P8-T26: approved, the finished files are being made and uploaded
+  if (step === "ready" && state === "working") return "company.status.ready.working";
   if (step === "ready" || state === "done") return "company.status.ready";
   return `company.status.${step}.${state === "your_turn" ? "your_turn" : "working"}` as MessageKey;
 }

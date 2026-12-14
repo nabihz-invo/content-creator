@@ -3,6 +3,7 @@
  * Approved HTML posts → PNGs on this computer (P5-T25). Nothing is uploaded.
  *
  *   node --env-file=workers/.env scripts/html/render-approved.mjs [--only IDEA-054,IDEA-060] [--out DIR] [--force] [--scale 1]
+ *   node --env-file=workers/.env scripts/html/render-approved.mjs --project <post id> [--force]   (a company's post, P8-T26)
  *
  * Renders the pages exactly as they were approved in the CRM: each page is read from the database
  * (P8-T05; older pages are downloaded from Storage), its @@file:<id>@@ tokens are swapped for the
@@ -11,11 +12,13 @@
  * Output: <post folder>/final/en/slide-01.png …, ar/… plus approved.json (page checksums), or
  * <DIR>/<ID>/en/… with --out. Without --only, every approved HTML post that has no approved.json yet
  * (or an older one) is rendered; --force renders again.
+ * --project: one approved post of any company (scripts/agent/deliver.mjs); the output goes to its own
+ * folder (from the pages' source path), which must be inside that company's folder (D11).
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
-import { assertR2Key } from "../lib/company-scope.mjs";
+import { assertInsideCompany, assertR2Key } from "../lib/company-scope.mjs";
 import { r2FromEnv } from "../r2/s3.mjs";
 import {
   CONTENT,
@@ -23,6 +26,7 @@ import {
   chromium,
   download,
   fileTokenIds,
+  postDirFromSource,
   postFolder,
   resolveFileTokens,
   resolveTokens,
@@ -53,6 +57,14 @@ async function fileDataUrls(ids) {
   );
 }
 
+/** A company post's final/ folder: beside its pages, inside the company's folder (D11). */
+async function companyFinal(project, row) {
+  const [w] = await api(`/rest/v1/workspaces?id=eq.${project.workspace_id}&select=slug,kind`);
+  const dir = postDirFromSource(row.metadata?.source ?? "");
+  if (w.kind === "customer") assertInsideCompany(w.slug, dir);
+  return join(dir, "final");
+}
+
 const argv = process.argv.slice(2);
 const opt = (k) => {
   const i = argv.indexOf(`--${k}`);
@@ -70,12 +82,21 @@ const outRoot = typeof opt("out") === "string" ? opt("out") : null;
 const force = Boolean(opt("force"));
 const scale = Number(opt("scale") ?? 1);
 
-const projects = await api(
-  "/rest/v1/content_projects?source_metadata->>origin=eq.content_plan_import&select=id,title,status,source_metadata&source_metadata->review->>status=eq.approved",
-);
+const oneProject = typeof opt("project") === "string" ? opt("project") : null;
+const projects = oneProject
+  ? await api(
+      `/rest/v1/content_projects?id=eq.${encodeURIComponent(oneProject)}&select=id,title,status,workspace_id,source_metadata&source_metadata->review->>status=eq.approved`,
+    )
+  : await api(
+      "/rest/v1/content_projects?source_metadata->>origin=eq.content_plan_import&select=id,title,status,workspace_id,source_metadata&source_metadata->review->>status=eq.approved",
+    );
+if (oneProject && !projects.length) {
+  console.error(`${oneProject}: not an approved post`);
+  process.exit(1);
+}
 const todo = [];
 for (const p of projects) {
-  const id = p.source_metadata?.plan_id;
+  const id = p.source_metadata?.plan_id ?? (oneProject ? `P-${p.id.slice(0, 8)}` : null);
   if (!id || (only && !only.has(id))) continue;
   const rows = await api(
     `/rest/v1/imported_media?project_id=eq.${p.id}&kind=in.(html,video)&or=(storage_path.not.is.null,has_html.is.true)&select=language,kind,slide_index,storage_path,html,checksum,width,height,metadata&order=language,slide_index`,
@@ -102,7 +123,9 @@ try {
   for (const { id, project, pages, reels } of todo) {
     const base = outRoot
       ? join(outRoot, id)
-      : (() => {
+      : oneProject
+        ? await companyFinal(project, pages[0] ?? reels[0])
+        : (() => {
           const d = postFolder(id);
           return d ? join(d, "final") : join(process.cwd(), "approved", id);
         })();

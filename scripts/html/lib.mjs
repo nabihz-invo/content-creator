@@ -427,3 +427,10 @@ export async function bundleReel(file, language, resolveAsset, token = fileToken
     duration: meta.duration ?? null,
   };
 }
+
+/** A post's folder from a page's metadata.source ("clients/<co>/<brand>/posts/…/<ID>_x/source/a.html"). */
+export function postDirFromSource(source) {
+  let dir = dirname(join(CONTENT, String(source)));
+  if (basename(dir) === "source") dir = dirname(dir);
+  return dir;
+}

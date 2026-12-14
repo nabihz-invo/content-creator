@@ -9,7 +9,8 @@
  *   4. only when there is work, and no other computer's session is still running, starts
  *      `claude -p "/process-queue"` headless with the skill's tools, stopped after --max-minutes;
  *   5. records how the session ended. Everything goes to logs/agent/<date>.log.
- *   Every tick also sends the emails that are due (scripts/email/send.mjs, P8-T22).
+ *   Every tick also delivers approved company posts (scripts/agent/deliver.mjs, P8-T26) and sends
+ *   the emails that are due (scripts/email/send.mjs, P8-T22).
  *
  *   node --env-file=workers/.env scripts/agent/tick.mjs [--dry-run] [--max-minutes 120]
  *
@@ -29,6 +30,7 @@ import {
 import { homedir, hostname } from "node:os";
 import { join } from "node:path";
 import { sendEmails } from "../email/send.mjs";
+import { runDeliveries } from "./deliver.mjs";
 import { api, REPO, rpc } from "../html/lib.mjs";
 
 const argv = process.argv.slice(2);
@@ -103,9 +105,12 @@ process.on("exit", unlock);
 for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => process.exit(130));
 
 try {
-  // 2. Count (no Claude). answer_stage is the job runner's, not a session's.
+  // Deliveries (P8-T26): render and upload approved posts; no Claude needed.
+  await runDeliveries({ dryRun: DRY, log }).catch((e) => log(`deliveries failed: ${e.message}`));
+
+  // 2. Count (no Claude). answer_stage is the job runner's, render_deliver this script's.
   const open = await api(
-    "/rest/v1/agent_requests?status=in.(open,working)&kind=neq.answer_stage&select=id,status,lease_until",
+    "/rest/v1/agent_requests?status=in.(open,working)&kind=not.in.(answer_stage,render_deliver)&select=id,status,lease_until",
   );
   const waiting = open.filter(
     (r) => r.status === "open" || new Date(r.lease_until) < new Date(),

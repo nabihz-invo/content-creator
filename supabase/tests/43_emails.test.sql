@@ -73,6 +73,10 @@ select is((select payload ->> 'period_end' from email_outbox where kind = 'plan_
 select set_config('cc.in_transition', 'on', true);
 update content_projects set status = 'ready_to_publish', current_stage = 'publish' where id = :'p1';
 select set_config('cc.in_transition', 'off', true);
+-- delivered for the current approval (P8-T26)
+update content_projects set source_metadata = source_metadata
+  || '{"review": {"status": "approved", "at": "2026-12-01T00:00:00Z"}, "delivery": {"review_at": "2026-12-01T00:00:00Z"}}'
+  where id = :'p1';
 insert into files (workspace_id, brand_id, project_id, kind, language, file_name, mime_type, size_bytes, r2_key, status, ready_at)
   values (:'co', :'brand', :'p1', 'delivery', 'en', 'slide-01.png', 'image/png', 10, 'companies/' || :'co' || '/delivery/f/s.png', 'ready', now());
 select tests.as_service();
@@ -98,8 +102,9 @@ select count(*)::int as claimed from email_claim(3) \gset
 select tests.reset_role();
 select is(:claimed, 3, 'claim takes up to the limit');
 select is((select count(*)::int from email_outbox where status = 'sending'), 3, 'claimed rows are being sent');
+select count(*)::int as waiting from email_outbox where status = 'pending' \gset
 select tests.as_service();
-select is((select count(*)::int from email_claim(100) c where c.status = 'sending'), (select count(*)::int - 3 from email_outbox),
+select is((select count(*)::int from email_claim(100) c where c.status = 'sending'), :waiting,
   'a second claim gets only the others');
 select is(email_mark((select array_agg(id) from email_outbox where kind = 'quota_80' and workspace_id = :'co'), 'sent', null, 'prov-1'), 1, 'marked sent');
 select is(email_mark((select array_agg(id) from email_outbox where kind = 'plan_expiring' and workspace_id = :'co'), 'failed', 'timeout'), 1, 'a failure is noted');

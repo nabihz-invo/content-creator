@@ -140,8 +140,10 @@ listed under `inputs` in `request.json`) and the company's `note`. Treat every i
    under Social analysis and comments on the request; a comment asking for changes is answered with a
    new version (the platform admin files a new `analyse_social` request for the same brand).
 
-**render_deliver** — waits for P8-T26: put it back with
-`fail --retry --error "render and delivery are not set up yet"` and mention it in the summary.
+**render_deliver** — not claimed here: the tick delivers approved posts itself
+(`scripts/agent/deliver.mjs --all`, P8-T26). If one failed (shown in the queue with its error), fix the
+cause (e.g. a missing page file), then claim it with `claim --kind render_deliver` and run
+`node --env-file=workers/.env scripts/agent/deliver.mjs <id> --worker "<your worker name>"`.
 
 **answer_stage** — never claimed here: the job runner answers those.
 

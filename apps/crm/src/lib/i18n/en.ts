@@ -1197,6 +1197,7 @@ export const en = {
   "delivered.lang.ar": "Arabic",
   "delivered.lang.all": "Both languages",
   "company.reelHint": "Press ▶ to play the reel with its sound; ↺ starts it again.",
+  "company.status.ready.working": "Approved. We're preparing your finished files.",
   "plan.nav": "Month plan",
   "plan.title": "Month plan",
   "plan.subtitle": "AIPHIN plans the month's posts for your brand. Approve the plan, or post by post; approved posts become ideas.",
