@@ -1,7 +1,7 @@
 -- P8-T15: five company steps (Idea → Plan → Visuals → Post → Ready), company decisions, 3 rounds of changes.
 begin;
 \ir _helpers.sql
-select plan(33);
+select plan(34);
 
 select tests.create_user('cs-admin@example.com') as admin \gset
 select tests.create_user('cs-editor@example.com') as editor \gset
@@ -111,6 +111,8 @@ select save_imported_media(:'p4', jsonb_build_array(jsonb_build_object('language
 select is(pg_temp.step(:'p4'), 'post/your_turn', 'finished files wait for the company as Post');
 select review_step(:'reviewer', :'p4', 'post', 'changes_requested', 'Slide 1 logo is too small');
 select is(pg_temp.step(:'p4'), 'post/working', 'changes on the post go back to AIPHIN');
+select is((select count(*)::int from agent_requests where project_id = :'p4' and kind = 'revise'), 0,
+  'an internal company''s post changes stay on the owner''s list, not the queue (P8-T19)');
 select is((select source_metadata -> 'review' ->> 'status' from content_projects where id = :'p4'), 'changes_requested',
   'the existing post review is used');
 

@@ -61,7 +61,7 @@ select throws_ok(format($$select brand_asset_save(%L, 'image', 'changed', null, 
 select tests.as_user(:'co_admin');
 select agent_request_create(:'co', 'make_month_plan', jsonb_build_object('month', to_char(date_trunc('month', now()), 'YYYY-MM-DD')), :'brand') as r1 \gset
 select tests.reset_role();
-select agent_claim('ba-worker', :'co');
+select agent_claim('ba-worker', :'co', array['make_month_plan']);
 select throws_ok(format($$select month_plan_save(%L, %L)$$, :'r1', jsonb_build_object('items', jsonb_build_array(
   jsonb_build_object('post_date', date_trunc('month', now())::date + 1, 'format', 'image', 'topic', 't', 'key_message', 'k',
                      'assets', '[{"kind": "image", "shows": "x", "code": "IMG-02", "reuse": true}]'::jsonb)))),

@@ -1,6 +1,14 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, Check, Clock, MessageSquareWarning, X } from "lucide-react";
-import { useState } from "react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Clock,
+  MessageSquare,
+  MessageSquareWarning,
+  X,
+} from "lucide-react";
+import { createContext, useContext, useState } from "react";
 import { Link, useParams } from "react-router";
 import { toast } from "sonner";
 import type { Script } from "@cc/shared";
@@ -40,12 +48,32 @@ import {
   usesRevision,
 } from "./steps";
 
+/**
+ * Notes per slide (P8-T19): written under each page while it's the company's turn on the Post step,
+ * then sent with "Request changes" as "Slide N (EN): …" lines (one revision for the whole round).
+ */
+type SlideNotes = { notes: Record<string, string>; setNote: (key: string, text: string) => void };
+const SlideNotesContext = createContext<SlideNotes>({ notes: {}, setNote: () => {} });
+
+/** "Slide 2 (EN): …" lines from the notes, in slide order. */
+export function slideNoteLines(notes: Record<string, string>): string[] {
+  return Object.entries(notes)
+    .filter(([, v]) => v.trim())
+    .sort(([a], [b]) => a.localeCompare(b, "en", { numeric: true }))
+    .map(([k, v]) => {
+      const [lang, n] = k.split(":");
+      return `Slide ${n}${lang && lang !== "all" ? ` (${lang.toUpperCase()})` : ""}: ${v.trim()}`;
+    });
+}
+
 /** One post: where it is, what to look at, and the company's decision when it's their turn (P8-T15). */
 export function CompanyPostPage() {
   const { id } = useParams();
   const { t, dir } = useI18n();
   const post = useCompanyPost(id);
   const Back = dir === "rtl" ? ArrowRight : ArrowLeft;
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const setNote = (key: string, text: string) => setNotes((n) => ({ ...n, [key]: text }));
 
   if (post.isLoading) return <ListSkeleton rows={4} />;
   if (post.isError) return <ErrorState error={post.error} onRetry={() => void post.refetch()} />;
@@ -53,26 +81,28 @@ export function CompanyPostPage() {
   const p = post.data;
 
   return (
-    <div className="flex flex-col gap-5">
-      <Link
-        to="/"
-        className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <Back className="size-4" />
-        {t("company.posts.title")}
-      </Link>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold leading-snug" dir="auto">
-          {plainTitle(p.title)}
-        </h1>
-        {p.brands?.name && <div className="text-sm text-muted-foreground">{p.brands.name}</div>}
+    <SlideNotesContext.Provider value={{ notes, setNote }}>
+      <div className="flex flex-col gap-5">
+        <Link
+          to="/"
+          className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+        >
+          <Back className="size-4" />
+          {t("company.posts.title")}
+        </Link>
+        <div className="flex flex-col gap-1">
+          <h1 className="text-xl font-semibold leading-snug" dir="auto">
+            {plainTitle(p.title)}
+          </h1>
+          {p.brands?.name && <div className="text-sm text-muted-foreground">{p.brands.name}</div>}
+        </div>
+        <StepTracker step={p.post_step} state={p.post_step_state} />
+        <StatusCard post={p} />
+        <StepContent post={p} />
+        <PostVisuals projectId={p.id} />
+        <History projectId={p.id} />
       </div>
-      <StepTracker step={p.post_step} state={p.post_step_state} />
-      <StatusCard post={p} />
-      <StepContent post={p} />
-      <PostVisuals projectId={p.id} />
-      <History projectId={p.id} />
-    </div>
+    </SlideNotesContext.Provider>
   );
 }
 
@@ -162,9 +192,12 @@ function DecisionDialog({
   const { t } = useI18n();
   const qc = useQueryClient();
   const [comment, setComment] = useState("");
+  const { notes, setNote } = useContext(SlideNotesContext);
+  const lines = decision === "changes_requested" && step === "post" ? slideNoteLines(notes) : [];
+  const full = [comment.trim(), ...lines].filter(Boolean).join("\n");
   const needsComment = decision === "changes_requested";
   const send = useMutation({
-    mutationFn: () => api.stepReview(post.id, step, decision, comment.trim() || undefined),
+    mutationFn: () => api.stepReview(post.id, step, decision, full || undefined),
     onSuccess: () => {
       toast.success(t(`company.decided.${decision}`));
       for (const key of [
@@ -175,6 +208,7 @@ function DecisionDialog({
         "imported-media",
       ])
         void qc.invalidateQueries({ queryKey: [key] });
+      for (const k of Object.keys(notes)) setNote(k, "");
       onClose();
     },
     onError: (e) => toast.error(e.message),
@@ -205,6 +239,21 @@ function DecisionDialog({
               maxLength={4000}
               dir="auto"
             />
+            {lines.length > 0 && (
+              <div
+                className="rounded-md border bg-muted/40 p-2 text-sm"
+                data-testid="slide-notes-summary"
+              >
+                <div className="mb-1 text-xs font-medium">{t("company.slideNotes.included")}</div>
+                <ul className="list-inside list-disc">
+                  {lines.map((l) => (
+                    <li key={l} dir="auto">
+                      {l}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
         )}
         <DialogFooter>
@@ -214,7 +263,7 @@ function DecisionDialog({
           <Button
             variant={decision === "declined" ? "destructive" : "default"}
             onClick={() => send.mutate()}
-            disabled={send.isPending || (needsComment && comment.trim().length < 3)}
+            disabled={send.isPending || (needsComment && full.length < 3)}
           >
             {t(`company.dialog.${decision}.confirm`)}
           </Button>
@@ -227,6 +276,7 @@ function DecisionDialog({
 /** What there is to look at on the current step. Technical stages stay hidden behind the Plan. */
 function StepContent({ post }: { post: CompanyPost }) {
   const { t } = useI18n();
+  const { role } = useWorkspace();
   const step = post.post_step;
   const showIdea = step === "idea" || step === "cancelled";
   return (
@@ -246,7 +296,17 @@ function StepContent({ post }: { post: CompanyPost }) {
         {step === "visuals" && (
           <p className="text-sm text-muted-foreground">{t("company.content.visualsSoon")}</p>
         )}
-        {(step === "post" || step === "ready") && <PostFiles projectId={post.id} />}
+        {(step === "post" || step === "ready") && (
+          <PostFiles
+            projectId={post.id}
+            canNote={
+              step === "post" &&
+              post.post_step_state === "your_turn" &&
+              allowedDecisions(role, "post").includes("changes_requested") &&
+              post.post_revisions_left > 0
+            }
+          />
+        )}
       </CardContent>
     </Card>
   );
@@ -264,7 +324,7 @@ function PlanSummary({ post }: { post: CompanyPost }) {
   return <ScriptView script={latest.content as Script} />;
 }
 
-function PostFiles({ projectId }: { projectId: string }) {
+function PostFiles({ projectId, canNote = false }: { projectId: string; canNote?: boolean }) {
   const { t, locale } = useI18n();
   const media = useImportedMedia(projectId);
   // Only pages that are stored can be shown (a released file has no page left).
@@ -295,17 +355,51 @@ function PostFiles({ projectId }: { projectId: string }) {
         </div>
       )}
       <div className="flex gap-3 overflow-x-auto pb-2">
-        {shown.map((f) => (
-          <div
-            key={f.id}
-            className="w-64 shrink-0 overflow-hidden rounded-lg border bg-muted"
-            style={f.width && f.height ? { aspectRatio: `${f.width} / ${f.height}` } : undefined}
-          >
-            <HtmlPage row={f} fill />
+        {shown.map((f, i) => (
+          <div key={f.id} className="flex w-64 shrink-0 flex-col gap-2">
+            <div
+              className="overflow-hidden rounded-lg border bg-muted"
+              style={f.width && f.height ? { aspectRatio: `${f.width} / ${f.height}` } : undefined}
+            >
+              <HtmlPage row={f} fill />
+            </div>
+            {canNote && (
+              <SlideNote
+                noteKey={`${f.language ?? "all"}:${f.slide_index ?? i + 1}`}
+                n={f.slide_index ?? i + 1}
+              />
+            )}
           </div>
         ))}
       </div>
     </div>
+  );
+}
+
+function SlideNote({ noteKey, n }: { noteKey: string; n: number }) {
+  const { t } = useI18n();
+  const { notes, setNote } = useContext(SlideNotesContext);
+  const [open, setOpen] = useState(false);
+  const value = notes[noteKey] ?? "";
+  if (!open && !value)
+    return (
+      <Button size="sm" variant="ghost" className="w-fit" onClick={() => setOpen(true)}>
+        <MessageSquare />
+        {t("company.slideNotes.add", { n })}
+      </Button>
+    );
+  return (
+    <Textarea
+      value={value}
+      autoFocus={open && !value}
+      maxLength={1000}
+      rows={2}
+      onChange={(e) => setNote(noteKey, e.target.value)}
+      placeholder={t("company.slideNotes.placeholder", { n })}
+      aria-label={t("company.slideNotes.placeholder", { n })}
+      data-testid="slide-note"
+      dir="auto"
+    />
   );
 }
 

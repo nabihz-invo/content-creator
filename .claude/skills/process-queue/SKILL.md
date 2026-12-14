@@ -117,7 +117,8 @@ and the same without `--dry-run`. Finish with `{"pages": n}` and a note.
   that closes this request by itself (no `done` needed).
 - `asset` (a comment on a proposed library entry: `asset_id`, `code`, `note`): rewrite that entry's
   prompt as asked: `prompts.json` with `"code"` set, `library.mjs propose <id> --file …`, then `done`.
-- a post: change the files in the post folder as the comments ask, publish again with
+- a post (`target: post`, the company's "request changes": `note` with the general comment and
+  "Slide N (EN): …" lines per slide): change the files in the post folder as the comments ask, publish again with
   `publish-html.mjs --project … --dir …` (the review starts over), then `done` with a note listing
   the changes.
 

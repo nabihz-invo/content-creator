@@ -1,7 +1,7 @@
 -- P8-T32: month plans: asking, versions, approving posts into ideas (idea cap), changes.
 begin;
 \ir _helpers.sql
-select plan(28);
+select plan(30);
 
 select tests.create_user('mp-platform@example.com') as platform \gset
 select tests.create_account('mp-admin@example.com') as co_admin \gset
@@ -104,5 +104,13 @@ select is(month_plan_review(:'v2', 'approve') ->> 'status', 'approved', 'then th
 select tests.reset_role();
 select is((select count(*)::int from content_projects where workspace_id = :'co'), 3, 'three ideas, the cap');
 
+-- P8-T19: the customer's "request changes" on a finished post goes to the agent's queue
+select save_imported_media(:'p1', jsonb_build_array(jsonb_build_object('language', 'en', 'kind', 'html', 'slide_index', 1,
+  'file_name', 'p.html', 'html', '<p>x</p>', 'mime_type', 'text/html', 'file_size', 8, 'width', 1080, 'height', 1350,
+  'checksum', repeat('b', 64))));
+select is((select post_step(p) from content_projects p where id = :'p1'), 'post', 'the idea with a page is at the Post step');
+select review_step(:'co_admin', :'p1', 'post', 'changes_requested', 'Slide 1 (EN): bigger logo');
+select is((select payload ->> 'note' from agent_requests where project_id = :'p1' and kind = 'revise' and payload ->> 'target' = 'post'),
+  'Slide 1 (EN): bigger logo', 'the change request is in the agent''s queue with the slide notes');
 select * from finish();
 rollback;
