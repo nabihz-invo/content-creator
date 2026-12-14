@@ -85,6 +85,7 @@ export interface CompanyBrand {
   id: string;
   name: string;
   default_language: string | null;
+  languages: string[];
   archived_at: string | null;
   posts: number;
   created_at: string;
@@ -310,6 +311,17 @@ export const adminRpc = {
     }),
   voidPayment: (id: string, reason: string) =>
     rpc("admin_void_payment", { p_payment_id: id, p_reason: reason }),
+  /** P8-T35: add (id null) or edit a company's brand. */
+  saveBrand: (company: string, id: string | null, name: string, languages: string[], main: string) =>
+    rpc<string>("admin_save_brand", {
+      p_company_id: company,
+      p_brand_id: id,
+      p_name: name,
+      p_languages: languages,
+      p_default_language: main,
+    }),
+  setBrandArchived: (id: string, archived: boolean) =>
+    rpc("admin_set_brand_archived", { p_brand_id: id, p_archived: archived }),
   /** New login (the account is created if needed) through the API: sign-up is off (D13). */
   addUser: (company: string, email: string, role: MemberRole, displayName?: string) =>
     apiRequest<{ user_id: string; created: boolean }>(`/admin/companies/${company}/users`, {

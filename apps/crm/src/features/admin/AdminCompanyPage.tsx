@@ -1,4 +1,4 @@
-import { ArrowLeft, Ban, KeyRound, RefreshCw, Trash2, UserPlus } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowLeft, Ban, KeyRound, Pencil, Plus, RefreshCw, Trash2, UserPlus } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router";
 import { toast } from "sonner";
@@ -25,6 +25,7 @@ import {
   useCompany,
   usePlans,
   type Company,
+  type CompanyBrand,
   type Subscription,
 } from "./admin-api";
 import { AdminOnly, AuditChanges, formatDate, formatMoney, StateBadge, UsageBars } from "./parts";
@@ -567,6 +568,132 @@ function UsersCard({
   );
 }
 
+type BrandLangs = "en" | "ar" | "en,ar";
+const langsOf = (b: CompanyBrand): BrandLangs =>
+  b.languages.includes("en") && b.languages.includes("ar") ? "en,ar" : b.languages.includes("ar") ? "ar" : "en";
+
+/** P8-T35: the platform admin adds, renames and archives the company's brands. The rest of the brand
+ * kit (colours, fonts, tone) is filled in by the company in its setup. */
+function BrandsCard({ companyId, brands }: { companyId: string; brands: CompanyBrand[] }) {
+  const { t } = useI18n();
+  const [editing, setEditing] = useState<string | null>(null);
+  const [name, setName] = useState("");
+  const [langs, setLangs] = useState<BrandLangs>("en,ar");
+  const [main, setMain] = useState<"en" | "ar">("en");
+  const save = useAdminAction(() =>
+    adminRpc.saveBrand(companyId, editing, name.trim(), langs.split(","), langs === "en,ar" ? main : langs),
+  );
+  const archive = useAdminAction((a: { id: string; archived: boolean }) => adminRpc.setBrandArchived(a.id, a.archived));
+  const reset = () => {
+    setEditing(null);
+    setName("");
+    setLangs("en,ar");
+    setMain("en");
+  };
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!name.trim()) return;
+    save.mutate(undefined, {
+      onSuccess: () => {
+        toast.success(t(editing ? "admin.brands.saved" : "admin.brands.added", { name: name.trim() }));
+        reset();
+      },
+      onError,
+    });
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t("admin.brands.title")}</CardTitle>
+        <CardDescription>{t("admin.brands.hint")}</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        <form className="grid gap-3 rounded-lg border p-3 sm:grid-cols-2" onSubmit={submit}>
+          <div className="flex flex-col gap-2 sm:col-span-2">
+            <Label htmlFor="br-name">{t("admin.brands.name")}</Label>
+            <Input id="br-name" dir="auto" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="br-langs">{t("admin.brands.languages")}</Label>
+            <NativeSelect id="br-langs" value={langs} onChange={(e) => setLangs(e.target.value as BrandLangs)}>
+              <option value="en,ar">{t("admin.brands.langs.both")}</option>
+              <option value="en">{t("imported.lang.en")}</option>
+              <option value="ar">{t("imported.lang.ar")}</option>
+            </NativeSelect>
+          </div>
+          {langs === "en,ar" && (
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="br-main">{t("admin.brands.main")}</Label>
+              <NativeSelect id="br-main" value={main} onChange={(e) => setMain(e.target.value as "en" | "ar")}>
+                <option value="en">{t("imported.lang.en")}</option>
+                <option value="ar">{t("imported.lang.ar")}</option>
+              </NativeSelect>
+            </div>
+          )}
+          <div className="flex gap-2 sm:col-span-2">
+            <Button type="submit" disabled={!name.trim() || save.isPending}>
+              {editing ? <Pencil /> : <Plus />}
+              {editing ? t("common.save") : t("admin.brands.add")}
+            </Button>
+            {editing && (
+              <Button type="button" variant="ghost" onClick={reset}>
+                {t("common.cancel")}
+              </Button>
+            )}
+          </div>
+        </form>
+        {brands.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t("admin.brands.none")}</p>
+        ) : (
+          <ul className="divide-y rounded-lg border text-sm">
+            {brands.map((b) => (
+              <li key={b.id} className="flex flex-wrap items-center gap-2 p-2">
+                <div className="min-w-0 flex-1">
+                  <p dir="auto" className={b.archived_at ? "text-muted-foreground line-through" : "font-medium"}>
+                    {b.name}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    <bdi dir="ltr">{b.languages.map((l) => l.toUpperCase()).join(" + ")}</bdi> · <bdi>{t("admin.brands.posts", { n: b.posts })}</bdi>
+                    {b.archived_at && ` · ${t("admin.brands.archived")}`}
+                  </p>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={t("common.edit")}
+                  onClick={() => {
+                    setEditing(b.id);
+                    setName(b.name);
+                    setLangs(langsOf(b));
+                    setMain(b.default_language === "ar" ? "ar" : "en");
+                  }}
+                >
+                  <Pencil />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={t(b.archived_at ? "admin.brands.restore" : "admin.brands.archive")}
+                  title={t(b.archived_at ? "admin.brands.restore" : "admin.brands.archive")}
+                  disabled={archive.isPending}
+                  onClick={() => {
+                    if (!b.archived_at && !window.confirm(t("admin.brands.archiveConfirm", { name: b.name }))) return;
+                    archive.mutate({ id: b.id, archived: !b.archived_at }, { onError });
+                  }}
+                >
+                  {b.archived_at ? <ArchiveRestore /> : <Archive />}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 function HistoryCard({ companyId }: { companyId: string }) {
   const { t, locale } = useI18n();
   const audit = useAudit({ company: companyId });
@@ -642,27 +769,7 @@ function CompanyView({ id }: { id: string }) {
         </div>
         <div className="flex flex-col gap-4">
           <UsersCard companyId={id} members={members} brands={brands} />
-          <Card>
-            <CardHeader>
-              <CardTitle>{t("admin.brands.title")}</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {brands.length === 0 ? (
-                <p className="text-sm text-muted-foreground">{t("admin.brands.none")}</p>
-              ) : (
-                <ul className="divide-y rounded-lg border text-sm">
-                  {brands.map((b) => (
-                    <li key={b.id} className="flex items-center justify-between gap-2 p-2">
-                      <span dir="auto" className={b.archived_at ? "text-muted-foreground line-through" : ""}>
-                        {b.name}
-                      </span>
-                      <span className="text-muted-foreground">{t("admin.brands.posts", { n: b.posts })}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </CardContent>
-          </Card>
+          <BrandsCard companyId={id} brands={brands} />
           <ProfileCard company={company} />
           <VoiceKeyCard companyId={company.id} />
         </div>

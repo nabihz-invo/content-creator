@@ -225,7 +225,7 @@ select is((select array_agg(p.proname::text order by p.proname::text collate "C"
   array['add_workspace_member', 'admin_assign_plan', 'admin_audit_log', 'admin_cancel_subscription', 'admin_companies', 'admin_company_brands', 'admin_company_cards',
         'admin_company_members', 'admin_company_posts',
         'admin_company_usage', 'admin_create_company', 'admin_payments', 'admin_plans', 'admin_record_payment',
-        'admin_remove_member', 'admin_renew_subscription', 'admin_save_plan', 'admin_set_company_status',
+        'admin_remove_member', 'admin_renew_subscription', 'admin_save_brand', 'admin_save_plan', 'admin_set_brand_archived', 'admin_set_company_status',
         'admin_set_member', 'admin_set_overrides', 'admin_storage_usage', 'admin_subscriptions', 'admin_update_company',
         'admin_void_payment', 'attach_library_file', 'client_posts', 'client_visible',
         'company_clear_secret', 'company_finish_onboarding', 'company_save_brand_kit', 'company_secret_status',
