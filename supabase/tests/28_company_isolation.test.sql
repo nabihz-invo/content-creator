@@ -44,7 +44,7 @@ create function tests.table_scope(p_table text)
 returns text language sql stable security definer set search_path = '' as $$
   select case
     when p_table in ('project_status_transitions', 'plans') then 'global'
-    when p_table in ('api_rate_limits', 'idempotency_keys') then 'private'
+    when p_table in ('api_rate_limits', 'idempotency_keys', 'agent_checks') then 'private'
     when p_table in ('workspaces', 'profiles', 'telegram_link_codes', 'platform_admins') then 'company'
     when exists (select 1 from information_schema.columns c where c.table_schema = 'public' and c.table_name = p_table
                  and c.column_name in ('workspace_id', 'brand_id', 'project_id', 'job_id')) then 'company'
@@ -224,7 +224,7 @@ select is_empty($$select p.proname from pg_proc p join pg_namespace n on n.oid =
 select is((select array_agg(p.proname::text order by p.proname::text collate "C") from pg_proc p
     join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.prokind = 'f' and has_function_privilege('authenticated', p.oid, 'execute')),
-  array['add_workspace_member', 'admin_assign_plan', 'admin_audit_log', 'admin_cancel_subscription', 'admin_companies', 'admin_company_brands', 'admin_company_cards',
+  array['add_workspace_member', 'admin_agent_status', 'admin_assign_plan', 'admin_audit_log', 'admin_cancel_subscription', 'admin_companies', 'admin_company_brands', 'admin_company_cards',
         'admin_company_members', 'admin_company_posts',
         'admin_company_usage', 'admin_create_company', 'admin_payments', 'admin_plans', 'admin_record_payment',
         'admin_remove_member', 'admin_renew_subscription', 'admin_save_brand', 'admin_save_plan', 'admin_set_brand_archived', 'admin_set_company_status',

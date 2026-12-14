@@ -232,6 +232,29 @@ export function useStorageUsage() {
   });
 }
 
+export interface AgentCheck {
+  host: string;
+  checked_at: string;
+  open_requests: number;
+  session_started: boolean;
+  session_ended_at: string | null;
+  exit_code: number | null;
+  note: string | null;
+}
+export interface AgentStatus {
+  open_requests: number;
+  hosts: AgentCheck[];
+  last_session: AgentCheck | null;
+}
+/** P8-T25: when each computer last checked the queue, and the last Claude session. */
+export function useAgentStatus() {
+  return useQuery({
+    queryKey: [...adminKeys.all, "agent"],
+    queryFn: () => rpc<AgentStatus>("admin_agent_status"),
+    refetchInterval: 60_000,
+  });
+}
+
 export interface AuditFilter {
   company?: string;
   table?: string;

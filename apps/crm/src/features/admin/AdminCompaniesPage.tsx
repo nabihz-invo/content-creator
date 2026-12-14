@@ -1,4 +1,4 @@
-import { Building2, HardDrive, Plus, Upload } from "lucide-react";
+import { Bot, Building2, HardDrive, Plus, Upload } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
@@ -18,7 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatBytes } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
-import { adminRpc, useAdminAction, useCompanyCards, useStorageUsage } from "./admin-api";
+import { adminRpc, useAdminAction, useAgentStatus, useCompanyCards, useStorageUsage } from "./admin-api";
 import { AdminOnly, formatDate, StateBadge, UsageBars } from "./parts";
 
 function NewCompanyDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
@@ -121,6 +121,64 @@ function StorageCard() {
   );
 }
 
+/** How long ago, in the CRM's language ("12 minutes ago" / "قبل ١٢ دقيقة"). */
+function ago(iso: string, locale: string) {
+  const min = Math.round((new Date(iso).getTime() - Date.now()) / 60000);
+  const rtf = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
+  if (Math.abs(min) < 60) return rtf.format(min, "minute");
+  if (Math.abs(min) < 2880) return rtf.format(Math.round(min / 60), "hour");
+  return rtf.format(Math.round(min / 1440), "day");
+}
+
+/** P8-T25: the schedule on the AIPHIN computers (checks every 30 minutes). */
+function AgentCard() {
+  const { t, locale } = useI18n();
+  const q = useAgentStatus();
+  if (!q.data) return null;
+  const { open_requests: open, hosts, last_session: last } = q.data;
+  const stale = (h: { checked_at: string }) => Date.now() - new Date(h.checked_at).getTime() > 70 * 60000;
+  return (
+    <Card className="mt-6">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Bot className="size-4" />
+          {t("admin.agent.title")}
+        </CardTitle>
+        <CardDescription>{t("admin.agent.open", { n: open })}</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-2 text-sm">
+        {hosts.length === 0 ? (
+          <p className="text-muted-foreground">{t("admin.agent.never")}</p>
+        ) : (
+          <ul className="flex flex-col gap-1">
+            {hosts.map((h) => (
+              <li key={h.host} className="flex flex-wrap justify-between gap-2">
+                <span className="font-medium" dir="ltr">
+                  {h.host}
+                </span>
+                <span className={stale(h) ? "text-destructive" : "text-muted-foreground"}>
+                  {t("admin.agent.checked", { when: ago(h.checked_at, locale) })}
+                  {stale(h) && ` · ${t("admin.agent.stale")}`}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {last && (
+          <p className="text-muted-foreground">
+            {last.session_ended_at
+              ? t(last.exit_code === 0 ? "admin.agent.lastOk" : "admin.agent.lastFailed", {
+                  host: last.host,
+                  when: ago(last.checked_at, locale),
+                })
+              : t("admin.agent.running", { host: last.host, when: ago(last.checked_at, locale) })}
+          </p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 function Companies() {
   const { t, locale } = useI18n();
   const cards = useCompanyCards();
@@ -185,6 +243,7 @@ function Companies() {
       )}
 
       <StorageCard />
+      <AgentCard />
 
       <Card className="mt-6">
         <CardHeader>

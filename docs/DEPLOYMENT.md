@@ -45,6 +45,24 @@ HTML posts go to the CRM with `scripts/html/publish-html.mjs` and, once approved
 PNG/MP4 here with `scripts/html/render-approved.mjs` (see `CLAUDE.md` §3d). Needs Node 22+,
 Playwright with Chromium (`NODE_PATH`) and FFmpeg for reels.
 
+## 4a. Agent schedule (P8-T25, D10)
+
+Both AIPHIN computers check the request queue every 30 minutes. A check only reads the database
+(no Claude cost) and records itself (Admin → Companies shows "Agent schedule"); a Claude session
+(`claude -p "/process-queue"`, the `process-queue` skill) starts only when there is work and no
+other computer's session is still running. A lock stops ticks overlapping on one computer, and a
+session is stopped after 120 minutes. Logs: `logs/agent/` (git-ignored).
+
+| Computer | Install | Remove |
+|---|---|---|
+| Windows PC | `powershell -ExecutionPolicy Bypass -File scripts/agent/install-schedule.ps1` (Task Scheduler, "AIPHIN agent tick") | `… install-schedule.ps1 -Remove` |
+| Mac | `bash scripts/agent/install-schedule.sh` (launchd, `me.aiphin.agent-tick`) | `bash scripts/agent/install-schedule.sh --remove` |
+
+- Needs `workers/.env` (Supabase URL + service key, R2 keys) and Claude Code signed in as that user
+  (`CLAUDE_BIN`, else `claude` on the PATH, else the VS Code extension's copy).
+- Try it by hand first: `node --env-file=workers/.env scripts/agent/tick.mjs --dry-run`.
+- It runs only while the user is logged in; a sleeping computer catches up when it wakes.
+
 ## 5. Retired services (ADR-0014)
 
 n8n, the preview server (`workers/preview-server`) and the render worker's Dockerfile were removed.

@@ -55,3 +55,6 @@ content/clients/
 
 # Python bytecode
 __pycache__/
+
+# P8-T25 agent schedule logs
+logs/
