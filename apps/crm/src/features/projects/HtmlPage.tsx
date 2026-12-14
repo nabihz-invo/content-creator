@@ -20,7 +20,7 @@ export const isHtml = (m: Pick<ImportedMediaRow, "kind" | "mime_type">) =>
 export const isStored = (m: Pick<ImportedMediaRow, "storage_path" | "has_html">) =>
   !!m.storage_path || !!m.has_html;
 
-const asDataUrl = (blob: Blob) =>
+export const asDataUrl = (blob: Blob) =>
   new Promise<string>((ok, fail) => {
     const r = new FileReader();
     r.onload = () => ok(r.result as string);

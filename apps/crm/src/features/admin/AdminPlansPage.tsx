@@ -19,6 +19,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/lib/i18n";
 import type { MessageKey } from "@/lib/i18n/en";
+import { NativeSelect } from "@/components/ui/native-select";
 import { adminRpc, FORMATS, useAdminAction, usePlans, type Plan } from "./admin-api";
 import { AdminOnly, formatMoney } from "./parts";
 
@@ -36,6 +37,7 @@ type Draft = {
   max_brands: string;
   storage_mb: string;
   active: boolean;
+  social_analysis: Plan["social_analysis"];
 };
 
 const blank: Draft = {
@@ -51,6 +53,7 @@ const blank: Draft = {
   max_brands: "1",
   storage_mb: "2048",
   active: true,
+  social_analysis: "monthly",
 };
 
 function toDraft(p: Plan): Draft {
@@ -69,6 +72,7 @@ function toDraft(p: Plan): Draft {
     max_brands: s(p.max_brands),
     storage_mb: s(p.storage_mb),
     active: p.active,
+    social_analysis: p.social_analysis ?? "monthly",
   };
 }
 
@@ -94,6 +98,7 @@ function toPayload(d: Draft) {
     ...n("max_brands", d.max_brands),
     ...n("storage_mb", d.storage_mb),
     active: d.active,
+    social_analysis: d.social_analysis,
   };
 }
 
@@ -185,6 +190,20 @@ function PlanDialog({ draft, onClose }: { draft: Draft; onClose: () => void }) {
             {text("max_seats", t("admin.plans.seats"), true)}
             {text("max_brands", t("admin.plans.brands"), true)}
             {text("storage_mb", t("admin.plans.storage"), true)}
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="pd-social">{t("admin.plans.social")}</Label>
+              <NativeSelect
+                id="pd-social"
+                value={d.social_analysis}
+                onChange={(e) => setD({ ...d, social_analysis: e.target.value as Draft["social_analysis"] })}
+              >
+                {(["none", "once", "monthly", "monthly_competitors"] as const).map((r) => (
+                  <option key={r} value={r}>
+                    {t(`admin.plans.social.${r}`)}
+                  </option>
+                ))}
+              </NativeSelect>
+            </div>
           </div>
           <div className="flex items-center gap-2">
             <Checkbox id="pd-act" checked={d.active} onCheckedChange={(v) => setD({ ...d, active: v === true })} />

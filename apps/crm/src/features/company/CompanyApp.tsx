@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Building2, Languages, LogOut, Moon, Sun } from "lucide-react";
+import { BarChart3, Building2, Languages, LogOut, Moon, Sun } from "lucide-react";
 import { useMemo } from "react";
 import {
   createBrowserRouter,
@@ -27,6 +27,7 @@ import type { MessageKey } from "@/lib/i18n/en";
 import { CompanyPostPage } from "./CompanyPostPage";
 import { CompanyPostsPage } from "./CompanyPostsPage";
 import { SetupPage } from "./setup/SetupPage";
+import { SocialPage } from "./social/SocialPage";
 
 /**
  * The CRM for users of a customer company (P8-T15): their posts, each with five plain steps
@@ -43,6 +44,7 @@ export function CompanyApp() {
             { index: true, element: <CompanyPostsPage /> },
             { path: "posts/:id", element: <CompanyPostPage /> },
             { path: "setup", element: <SetupPage /> },
+            { path: "social", element: <SocialPage /> },
             { path: "*", element: <Navigate to="/" replace /> },
           ],
         },
@@ -74,6 +76,12 @@ function CompanyShell() {
           <img src="/favicon.svg" alt="" className="size-7 rounded-lg" />
           <span className="truncate text-sm font-medium">{workspaceName}</span>
         </Link>
+        <Button variant="ghost" size="sm" asChild>
+          <Link to="/social" aria-label={t("social.nav")}>
+            <BarChart3 />
+            <span className="hidden sm:inline">{t("social.nav")}</span>
+          </Link>
+        </Button>
         <Button
           variant="ghost"
           size="sm"

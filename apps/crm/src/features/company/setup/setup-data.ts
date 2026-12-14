@@ -178,6 +178,8 @@ const BY_EXT: Record<string, string> = {
   woff: "font/woff",
   woff2: "font/woff2",
   pdf: "application/pdf",
+  csv: "text/csv",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 };
 export function withType(file: File): File {
   if (file.type && file.type !== "application/octet-stream") return file;

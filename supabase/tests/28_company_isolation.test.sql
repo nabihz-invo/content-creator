@@ -167,6 +167,10 @@ insert into public.agent_requests (workspace_id, brand_id, project_id, kind, pay
   values (:'a', tests.default_brand(:'a'), :'a_post', 'make_plan', '{"summary": "A plan"}', :'a_admin') returning id as a_req \gset
 insert into public.agent_request_comments (request_id, workspace_id, author_id, author_kind, body)
   values (:'a_req', :'a', :'a_admin', 'company', 'A note');
+insert into public.brand_social_links (workspace_id, brand_id, platform, url)
+  values (:'a', tests.default_brand(:'a'), 'instagram', 'https://instagram.com/iso-a');
+insert into public.social_reports (workspace_id, brand_id, request_id, period, title, html)
+  values (:'a', tests.default_brand(:'a'), :'a_req', date_trunc('month', now())::date, 'A report', '<p>A</p>');
 
 -- ---------------------------------------------------------------------------
 -- Company B: one user per role (viewer once the enum value is committed), a client, plus outsiders
@@ -234,7 +238,8 @@ select is((select array_agg(p.proname::text order by p.proname::text collate "C"
         'company_set_secret', 'company_update_profile', 'company_usage',
         'delete_library_file', 'delete_library_item', 'discard_categories',
         'inbox_stage', 'inbox_stage_counts', 'job_backoff', 'list_workspace_members',
-        'post_revisions_left', 'post_step', 'post_step_state', 'stage_for_status']::text[],
+        'post_revisions_left', 'post_step', 'post_step_state', 'social_analysis_status', 'social_link_delete',
+        'social_link_save', 'stage_for_status']::text[],
   'browser-callable functions are exactly the reviewed list');
 
 -- The seed reached every company-scoped table (so a zero below is not an empty table)

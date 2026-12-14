@@ -116,6 +116,7 @@ export interface Plan {
   languages: string[];
   storage_mb: number | null;
   active: boolean;
+  social_analysis: "none" | "once" | "monthly" | "monthly_competitors";
 }
 export interface Subscription {
   id: string;

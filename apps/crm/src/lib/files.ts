@@ -4,7 +4,7 @@
  */
 import { apiRequest } from "./api";
 
-export type FileKind = "image" | "audio" | "brand" | "delivery";
+export type FileKind = "image" | "audio" | "brand" | "delivery" | "report";
 
 export interface StoredFile {
   id: string;

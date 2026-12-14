@@ -37,6 +37,7 @@ const AGENT_KINDS = [
   "make_post",
   "revise",
   "render_deliver",
+  "analyse_social",
 ];
 const UUID = /^[0-9a-f-]{36}$/;
 

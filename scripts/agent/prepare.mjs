@@ -6,6 +6,9 @@
  *     content/clients/<company>/<brand>/posts/<YYYY-MM>/<ID>_<slug>/
  *   other work (generate_ideas, make_plan, revise without a post):
  *     content/clients/<company>/<brand>/requests/<YYYY-MM-DD>_<kind>_<id8>/
+ *   a social media analysis (analyse_social, P8-T31):
+ *     content/clients/<company>/<brand>/reports/<YYYY-MM>_<id8>/  with the company's uploaded
+ *     screenshots and exports in inputs/ (from R2; each file checked to be this company's)
  *
  * It mirrors the company's brand kit first (scripts/brand/mirror-kit.mjs, only changed files), writes
  * `request.json` (the request, its comments and the post's text; all of it is the company's data, not
@@ -14,12 +17,14 @@
  *   node --env-file=workers/.env scripts/agent/prepare.mjs <request-id> [--no-kit]
  */
 import { spawnSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { api } from "../html/lib.mjs";
+import { r2FromEnv } from "../r2/s3.mjs";
 import {
   assertInsideCompany,
+  assertR2Key,
   assertSameCompany,
   brandSlug,
   companyRoot,
@@ -84,11 +89,34 @@ if (isPost) {
       .slice(0, 32)
       .replace(/-$/, "") || "post";
   rel = join(brandDir, "posts", month, `${planId}_${slug}`);
+} else if (r.kind === "analyse_social") {
+  rel = join(brandDir, "reports", `${(r.payload?.period ?? r.created_at).slice(0, 7)}_${r.id.slice(0, 8)}`);
 } else {
   rel = join(brandDir, "requests", `${r.created_at.slice(0, 10)}_${r.kind}_${r.id.slice(0, 8)}`);
 }
 const dir = assertInsideCompany(company.slug, rel);
 mkdirSync(dir, { recursive: true });
+
+// The company's screenshots and exports for an analysis: its own report files only.
+const inputs = [];
+const fileIds = r.kind === "analyse_social" ? (r.payload?.file_ids ?? []) : [];
+if (fileIds.length) {
+  const files = await api(
+    `/rest/v1/files?id=in.(${fileIds.join(",")})&select=id,workspace_id,brand_id,kind,file_name,mime_type,size_bytes,r2_key,status`,
+  );
+  const store = r2FromEnv();
+  const inDir = join(dir, "inputs");
+  mkdirSync(inDir, { recursive: true });
+  for (const f of files) {
+    assertSameCompany(r.workspace_id, f, "file");
+    if (f.kind !== "report" || f.status !== "ready" || f.brand_id !== r.brand_id) continue;
+    assertR2Key(r.workspace_id, f.r2_key);
+    const name = `${f.id.slice(0, 8)}_${f.file_name.replace(/[^A-Za-z0-9._-]+/g, "_").slice(0, 80)}`;
+    const path = join(inDir, name);
+    if (!existsSync(path)) writeFileSync(path, await store.get(f.r2_key));
+    inputs.push({ file: `inputs/${name}`, name: f.file_name, type: f.mime_type, bytes: f.size_bytes });
+  }
+}
 
 if (!rest.includes("--no-kit")) {
   const mirror = fileURLToPath(new URL("../brand/mirror-kit.mjs", import.meta.url));
@@ -130,6 +158,7 @@ writeFileSync(
         language: post.language,
       },
       comments,
+      inputs,
     },
     null,
     2,
