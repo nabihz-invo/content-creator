@@ -89,6 +89,19 @@ npx supabase functions deploy api --use-api
 Remove-Item Env:SUPABASE_ACCESS_TOKEN
 ```
 
+### Emails (P8-T22, D9)
+
+The database decides what is due (`email_enqueue_due`); the owner's computer sends it on every agent
+tick (`scripts/agent/tick.mjs` → `scripts/email/send.mjs`), so nothing runs in Supabase for mail.
+
+1. Create a Resend account, add and verify the sending domain (DNS records), make an API key with
+   "Sending access" for that domain only.
+2. In `workers/.env` on each computer that runs the tick: `RESEND_API_KEY=…`, `EMAIL_FROM=AIPHIN <posts@your-domain>`,
+   `CRM_URL=https://<crm domain>` (type them yourself; never commit or paste them into chat).
+3. Check: `node --env-file=workers/.env scripts/email/send.mjs --dry-run` lists what is queued;
+   without `--dry-run` it sends. Each email is sent once (dedupe key per event and person; Resend
+   idempotency key), in the person's language; unsent emails are skipped after 3 days.
+
 ### Company files on R2 (P8-T04, ADR-0013)
 
 1. Function secrets (the second R2 token, scoped to the bucket), from `content-creation/` with this

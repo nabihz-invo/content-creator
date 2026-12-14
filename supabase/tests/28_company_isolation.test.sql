@@ -176,6 +176,7 @@ insert into public.month_plans (workspace_id, brand_id, month, version) values (
 insert into public.month_plan_items (plan_id, workspace_id, position, post_date, format, topic, key_message)
   values (:'a_mplan', :'a', 1, current_date, 'image', 'A topic', 'A message');
 insert into public.brand_library (workspace_id, brand_id, code, kind, title) values (:'a', tests.default_brand(:'a'), 'IMG-01', 'image', 'A picture');
+insert into public.email_outbox (workspace_id, to_email, kind, dedupe_key) values (:'a', 'iso-a@example.com', 'quota_80', 'iso-a-mail');
 
 -- ---------------------------------------------------------------------------
 -- Company B: one user per role (viewer once the enum value is committed), a client, plus outsiders

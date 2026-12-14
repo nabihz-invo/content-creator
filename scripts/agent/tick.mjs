@@ -9,6 +9,7 @@
  *   4. only when there is work, and no other computer's session is still running, starts
  *      `claude -p "/process-queue"` headless with the skill's tools, stopped after --max-minutes;
  *   5. records how the session ended. Everything goes to logs/agent/<date>.log.
+ *   Every tick also sends the emails that are due (scripts/email/send.mjs, P8-T22).
  *
  *   node --env-file=workers/.env scripts/agent/tick.mjs [--dry-run] [--max-minutes 120]
  *
@@ -27,6 +28,7 @@ import {
 } from "node:fs";
 import { homedir, hostname } from "node:os";
 import { join } from "node:path";
+import { sendEmails } from "../email/send.mjs";
 import { api, REPO, rpc } from "../html/lib.mjs";
 
 const argv = process.argv.slice(2);
@@ -134,6 +136,8 @@ try {
     p_note: note,
   });
   log(`${waiting} open request(s): ${note}${DRY && claude ? ` (${claude})` : ""}`);
+  // Emails (P8-T22): queue what is due and send it; a mail problem never stops the tick.
+  await sendEmails({ dryRun: DRY, log }).catch((e) => log(`emails failed: ${e.message}`));
   if (!start) process.exit(0);
 
   // 4. The session.
