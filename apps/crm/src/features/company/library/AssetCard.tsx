@@ -1,3 +1,4 @@
+import { friendlyError } from "@/lib/friendly-error";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronDown, Loader2, MessageSquare, Music, Send } from "lucide-react";
 import { useState } from "react";
@@ -52,7 +53,7 @@ export function AssetPreview({ entry }: { entry: LibraryEntry }) {
  * proposed → "OK, make it" / comment; uploaded → approve / ask for it again.
  */
 export function AssetCard({ entry }: { entry: LibraryEntry }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { can } = useWorkspace();
   const qc = useQueryClient();
   const [commenting, setCommenting] = useState(false);
@@ -72,7 +73,7 @@ export function AssetCard({ entry }: { entry: LibraryEntry }) {
       setNote("");
       void qc.invalidateQueries({ queryKey: ["brand-library"] });
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(friendlyError(e, locale)),
   });
   const open = can("edit") && (entry.status === "proposed" || entry.status === "uploaded");
 

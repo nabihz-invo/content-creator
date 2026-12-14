@@ -61,7 +61,7 @@ export function StateBadge({ state }: { state: string | null | undefined }) {
   );
 }
 
-function Bar({ used, progress, limit }: { used: number; progress: number; limit: number }) {
+export function Bar({ used, progress, limit }: { used: number; progress: number; limit: number }) {
   const pct = (n: number) => (limit > 0 ? Math.min(100, (n / limit) * 100) : 0);
   return (
     <div className="flex h-2 w-full overflow-hidden rounded-full bg-muted" aria-hidden>

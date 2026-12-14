@@ -1,3 +1,4 @@
+import { friendlyError } from "@/lib/friendly-error";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Download,
@@ -144,7 +145,7 @@ function AskCard({ brandId }: { brandId: string }) {
       toast.success(t("social.ask.sent"));
       refresh();
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(friendlyError(e, locale)),
   });
   const s = status.data;
   const date = (d: string) =>
@@ -306,7 +307,7 @@ function Comments({ requestId }: { requestId: string }) {
       setBody("");
       refresh();
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(friendlyError(e, locale)),
   });
   return (
     <section className="flex flex-col gap-2" aria-label={t("social.comments.title")}>
@@ -348,7 +349,7 @@ function Comments({ requestId }: { requestId: string }) {
 
 // ---------------------------------------------------------------------------
 function LinksCard({ brandId }: { brandId: string }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { can } = useWorkspace();
   const links = useSocialLinks(brandId);
   const status = useAnalysisStatus(brandId);
@@ -373,7 +374,7 @@ function LinksCard({ brandId }: { brandId: string }) {
       setLabel("");
       refresh();
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(friendlyError(e, locale)),
   });
   const remove = useMutation({
     mutationFn: async (id: string) => {
@@ -381,7 +382,7 @@ function LinksCard({ brandId }: { brandId: string }) {
       if (error) throw error;
     },
     onSuccess: refresh,
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(friendlyError(e, locale)),
   });
   const own = (links.data ?? []).filter((l) => !l.competitor);
   const rivals = (links.data ?? []).filter((l) => l.competitor);
@@ -509,7 +510,7 @@ function InsightsCard({ brandId }: { brandId: string }) {
         await uploadFile(withType(f), { workspaceId, kind: "report", brandId });
       toast.success(t("setup.files.uploaded", { n: list.length }));
     } catch (e) {
-      toast.error((e as Error).message);
+      toast.error(friendlyError(e, locale));
     } finally {
       setBusy(false);
       if (input.current) input.current.value = "";
@@ -519,13 +520,13 @@ function InsightsCard({ brandId }: { brandId: string }) {
   const remove = useMutation({
     mutationFn: (id: string) => deleteFile(id),
     onSuccess: refresh,
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(friendlyError(e, locale)),
   });
   async function download(id: string) {
     try {
       window.open(await fileUrl(id, true), "_blank", "noopener,noreferrer");
     } catch (e) {
-      toast.error((e as Error).message);
+      toast.error(friendlyError(e, locale));
     }
   }
 

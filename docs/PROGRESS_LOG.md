@@ -14,6 +14,11 @@ Template:
 
 ---
 
+## 2026-12-16 — P8-T21 Usage card and friendly block messages — done
+- Agent/branch: local Claude Code (main)
+- Changes: CRM `apps/crm/src/features/company/UsageCard.tsx`: "This month · <plan>", renewal date (`period_end`), "N of M posts delivered" with in-progress count and per-format "4/10 carousels", ideas used and left; a block note when no ideas are left ("new ideas open on <date>"), payment is pending, the plan expired, the account is suspended, there is no plan or the company is not active yet. Shown on "Your posts"; Month plan shows only the block note. `apps/crm/src/lib/friendly-error.ts` reads the error code (hint, code or "code: detail" message) and gives an EN/AR sentence (English keeps the database's detail); used by every toast in the company app and the admin Ask card. `formatDay` in `lib/format.ts`; `Bar` exported from admin parts. EN + AR strings.
+- Verification: tsc + eslint clean, vitest 38/38 (new `friendly-error.test.ts`). Browser on the local stack (company with 4 of 4 ideas used): the card shows the block note with Jan 14, 2027, "0 of 4 posts delivered: 0/4 image posts", "Ideas used: 4 of 4"; Month plan shows the block note. No console errors.
+
 ## 2026-12-16 — P8-T19 Post review with notes per slide — done
 - Agent/branch: local Claude Code (main)
 - Changes: CRM company post page: while the post waits for the company and a round of changes is left, each page has "Note on slide N"; the "Ask for changes" dialog lists the notes and sends them with the comment as "Slide N (EN): …" lines (one round for all; notes clear after sending); EN + AR. Migration `20261216120000_P8-T19_post_changes_queue.sql`: trigger on `post_reviews` files a `revise` request (`target: post`, the note, key per review) when a customer company asks for changes on the Post step (internal companies keep the owner's "sent back" list); `save_imported_media` and `review_imported_post` now accept every post of a customer company (they only accepted content-plan imports, so `publish-html --project` and the company's review would have failed for ideas and month-plan posts). Skill: the post revise payload.

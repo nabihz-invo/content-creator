@@ -1,3 +1,4 @@
+import { friendlyError } from "@/lib/friendly-error";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
@@ -189,7 +190,7 @@ function DecisionDialog({
   decision: Decision;
   onClose: () => void;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const qc = useQueryClient();
   const [comment, setComment] = useState("");
   const { notes, setNote } = useContext(SlideNotesContext);
@@ -211,7 +212,7 @@ function DecisionDialog({
       for (const k of Object.keys(notes)) setNote(k, "");
       onClose();
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(friendlyError(e, locale)),
   });
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>

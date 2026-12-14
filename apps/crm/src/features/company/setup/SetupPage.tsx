@@ -1,3 +1,4 @@
+import { friendlyError } from "@/lib/friendly-error";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, FileText, KeyRound, Loader2, Plus, Trash2, Upload } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
@@ -140,7 +141,7 @@ function useRefresh() {
 
 // ---------------------------------------------------------------------------
 function CompanyStep({ profile, onDone }: { profile: CompanyProfile; onDone: () => void }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const refresh = useRefresh();
   const [form, setForm] = useState({
     name: profile.name ?? "",
@@ -166,7 +167,7 @@ function CompanyStep({ profile, onDone }: { profile: CompanyProfile; onDone: () 
       refresh();
       onDone();
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(friendlyError(e, locale)),
   });
   return (
     <Section
@@ -249,7 +250,7 @@ function CompanyStep({ profile, onDone }: { profile: CompanyProfile; onDone: () 
 
 // ---------------------------------------------------------------------------
 function useSaveKit(brandId: string | undefined, onDone: () => void) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { workspaceId } = useWorkspace();
   const refresh = useRefresh();
   return useMutation({
@@ -266,7 +267,7 @@ function useSaveKit(brandId: string | undefined, onDone: () => void) {
       refresh();
       onDone();
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(friendlyError(e, locale)),
   });
 }
 
@@ -620,7 +621,7 @@ function BrandFiles({
   images?: boolean;
   multiple?: boolean;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { workspaceId } = useWorkspace();
   const files = useBrandFiles(workspaceId, brandId);
   const refresh = useRefresh();
@@ -636,7 +637,7 @@ function BrandFiles({
         await uploadFile(withType(f), { workspaceId, kind: "brand", brandId, code });
       toast.success(t("setup.files.uploaded", { n: list.length }));
     } catch (e) {
-      toast.error((e as Error).message);
+      toast.error(friendlyError(e, locale));
     } finally {
       setBusy(false);
       if (input.current) input.current.value = "";
@@ -646,7 +647,7 @@ function BrandFiles({
   const remove = useMutation({
     mutationFn: (id: string) => deleteFile(id),
     onSuccess: refresh,
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(friendlyError(e, locale)),
   });
 
   return (
@@ -743,7 +744,7 @@ function VoiceStep({ onDone }: { onDone: () => void }) {
       toast.success(t(value ? "setup.voice.saved" : "setup.voice.removed"));
       refresh();
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(friendlyError(e, locale)),
   });
   return (
     <Section
@@ -802,7 +803,7 @@ function VoiceStep({ onDone }: { onDone: () => void }) {
 
 // ---------------------------------------------------------------------------
 function FinishStep({ profile, hasBrand }: { profile: CompanyProfile; hasBrand: boolean }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const navigate = useNavigate();
   const refresh = useRefresh();
   const ready = !!profile.contact_email && hasBrand;
@@ -818,7 +819,7 @@ function FinishStep({ profile, hasBrand }: { profile: CompanyProfile; hasBrand: 
       refresh();
       navigate("/");
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(friendlyError(e, locale)),
   });
   const items = [
     { ok: !!profile.contact_email, label: t("setup.finish.profile") },

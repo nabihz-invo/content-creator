@@ -37,3 +37,10 @@ export function textDir(text: string | null | undefined): "rtl" | "ltr" | "auto"
   if (!m) return "auto";
   return /[֐-ࣿ]/.test(m[0]) ? "rtl" : "ltr";
 }
+
+/** A calendar date ("2027-01-01") as "1 Jan 2027" / Arabic, without a time-zone shift. */
+export function formatDay(day: string, locale: Locale) {
+  return new Intl.DateTimeFormat(locale === "ar" ? "ar" : "en", { dateStyle: "medium", timeZone: "UTC" }).format(
+    new Date(`${day.slice(0, 10)}T00:00:00Z`),
+  );
+}

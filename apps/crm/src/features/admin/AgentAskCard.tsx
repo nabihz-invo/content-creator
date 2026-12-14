@@ -1,3 +1,4 @@
+import { friendlyError } from "@/lib/friendly-error";
 import { useMutation } from "@tanstack/react-query";
 import { Bot, Loader2, Send } from "lucide-react";
 import { useState } from "react";
@@ -42,7 +43,7 @@ export function AgentAskCard({ companyId, brands }: { companyId: string; brands:
       setNote("");
       toast.success(t("admin.ask.sent"));
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(friendlyError(e, locale)),
   });
   if (!live.length) return null;
   const monthName = (m: string) =>

@@ -1,3 +1,4 @@
+import { friendlyError } from "@/lib/friendly-error";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, Loader2, MessageSquare, Send, X } from "lucide-react";
 import { useState } from "react";
@@ -15,6 +16,7 @@ import type { MessageKey } from "@/lib/i18n/en";
 import { supabase } from "@/lib/supabase";
 import { useWorkspace } from "@/lib/workspace";
 import { useCompanyBrands } from "../setup/setup-data";
+import { UsageCard } from "../UsageCard";
 import { type MonthPlan, type PlanItem, planMonths, useMonthPlans, usePlanBusy } from "./plan-data";
 
 function useRefresh() {
@@ -55,6 +57,7 @@ export function MonthPlanPage() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader title={t("plan.title")} subtitle={t("plan.subtitle")} />
+      <UsageCard workspaceId={workspaceId} blockOnly />
       <div className="flex flex-wrap items-center gap-3">
         {list.length > 1 && (
           <>
@@ -143,7 +146,7 @@ function BrandMonth({ brandId, month }: { brandId: string; month: string }) {
 }
 
 function AskCard({ brandId, month }: { brandId: string; month: string }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { workspaceId, can } = useWorkspace();
   const refresh = useRefresh();
   const [note, setNote] = useState("");
@@ -160,7 +163,7 @@ function AskCard({ brandId, month }: { brandId: string; month: string }) {
       toast.success(t("plan.ask.sent"));
       refresh();
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(friendlyError(e, locale)),
   });
   return (
     <Card data-testid="plan-ask">
@@ -197,7 +200,7 @@ const STATUS_VARIANT: Record<string, "default" | "secondary" | "outline" | "dest
 };
 
 function PlanView({ plan }: { plan: MonthPlan }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { can } = useWorkspace();
   const refresh = useRefresh();
   const [comment, setComment] = useState("");
@@ -214,7 +217,7 @@ function PlanView({ plan }: { plan: MonthPlan }) {
       toast.success(t(decision === "approve" ? "plan.approved" : "plan.changesSent"));
       refresh();
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(friendlyError(e, locale)),
   });
   const pending = plan.month_plan_items.filter((i) => i.status === "pending").length;
 
@@ -298,7 +301,7 @@ function ItemRow({ item, open }: { item: PlanItem; open: boolean }) {
       setNote("");
       refresh();
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(friendlyError(e, locale)),
   });
   const date = new Date(item.post_date + "T00:00:00").toLocaleDateString(
     locale === "ar" ? "ar" : "en",

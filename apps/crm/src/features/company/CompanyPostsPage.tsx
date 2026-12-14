@@ -9,6 +9,7 @@ import { useWorkspace } from "@/lib/workspace";
 import { useCompanyPosts } from "./queries";
 import { useCompanyProfile } from "./setup/setup-data";
 import { StepTracker } from "./StepTracker";
+import { UsageCard } from "./UsageCard";
 import { type CompanyPost, plainTitle, statusKey, type StepState } from "./steps";
 
 const GROUPS: StepState[] = ["your_turn", "working", "done", "stopped"];
@@ -35,6 +36,7 @@ export function CompanyPostsPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t("company.posts.title")} subtitle={t("company.posts.description")} />
+      <UsageCard workspaceId={workspaceId} />
       {needsSetup && (
         <Link
           to="/setup"
