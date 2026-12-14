@@ -140,6 +140,19 @@ if (r.kind === "make_month_plan" && r.payload?.revise_of) {
   }
 }
 
+// The brand's asset library (P8-T33): codes to reuse, entries waiting to be made or rewritten.
+const library = brand
+  ? (
+      await api(
+        `/rest/v1/brand_library?brand_id=eq.${brand.id}&status=neq.retired&select=id,workspace_id,code,kind,title,status,prompt,where_to_use,licence,comment,project_id&order=code`,
+      )
+    ).map((x) => {
+      assertSameCompany(r.workspace_id, x, "library entry");
+      const { workspace_id: _w, ...rest } = x;
+      return rest;
+    })
+  : [];
+
 if (!rest.includes("--no-kit")) {
   const mirror = fileURLToPath(new URL("../brand/mirror-kit.mjs", import.meta.url));
   const out = spawnSync(process.execPath, [mirror, company.slug], {
@@ -182,6 +195,7 @@ writeFileSync(
       comments,
       inputs,
       previous_plan: previous,
+      library,
     },
     null,
     2,

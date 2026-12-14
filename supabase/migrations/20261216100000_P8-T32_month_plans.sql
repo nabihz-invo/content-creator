@@ -368,7 +368,7 @@ begin
       'input_source', 'manual',
       'content_type', ctype,
       'language', i.language,
-      'source_metadata', jsonb_build_object('origin', 'month_plan', 'plan_id', p.id, 'item_id', i.id,
+      'source_metadata', jsonb_build_object('origin', 'month_plan', 'month_plan_id', p.id, 'item_id', i.id,
                                             'format', i.format, 'preferred_date', i.post_date, 'assets', i.assets)),
     encode(sha256(convert_to(i.topic || E'\n' || i.key_message || E'\n' || i.post_date::text, 'UTF8')), 'hex'),
     true, 'month-plan-item:' || coalesce(i.from_item, i.id)::text, false);

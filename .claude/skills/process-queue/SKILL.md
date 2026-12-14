@@ -80,7 +80,9 @@ has `previous_plan` (its posts with their status and comments, and the plan comm
    (holidays, paydays, seasons), in the brand's languages (`language` null = both).
 2. Each post: `topic`, a `key_message` a stranger understands at a glance, `notes`, and its
    `assets`: what each picture/background/music/voice `shows` in plain words, the full `prompt`, and
-   `code` + `reuse: true` when an approved entry of the brand's library fits.
+   `code` + `reuse: true` when an approved entry of the brand's library (`library` in
+   `request.json`) fits; only approved codes are accepted. New assets become library entries to
+   make once the company approves the post.
 3. Revising: keep what the company approved (same `from_item`, unchanged), change what it asked,
    replace declined posts only if the comment asks for it.
 4. `plan.json` (shape in `scripts/agent/save-plan.mjs`), then
@@ -90,10 +92,14 @@ The company approves the plan or post by post in its Month plan page; approved p
 
 **make_plan** — older name for a month plan; put it back with `fail --error "use make_month_plan"`.
 
-**make_prompts** — for a post. Write `prompts.md`: per picture what it shows (plain words for the
-company), the full prompt, size, where it is used, and the "green placeholder" notes when a screen
-goes in it. Result: `{"prompts": [{"name", "shows", "prompt", "size", "where"}]}`. Never make the
-images (rule 3).
+**make_prompts** — for a post. The brand's library is in `request.json` (`library`): reuse an
+approved entry when it fits. For each new picture/background/music/voice write `prompts.json`
+(`[{kind, shows (plain words for the company), prompt, where, licence?}]`, size and the "green
+placeholder" notes inside the prompt), then
+`node --env-file=workers/.env scripts/agent/library.mjs propose <id> --file <folder>/prompts.json`.
+The entries wait for the company's OK on the post's Visuals panel; finish with
+`{"entries": [...]}`. Never make the images (rule 3); the owner uploads them later with
+`library.mjs upload <entry-id> <file>`.
 
 **make_audio** — for a post. With the company's ElevenLabs key: voice-over and/or music into
 `<folder>/audio/`, then note what was made. Without a key: `voice.md` (script per language, timing)
@@ -109,6 +115,8 @@ and the same without `--dry-run`. Finish with `{"pages": n}` and a note.
 - `idea` (an idea note, `comment_id` and `note`): revise the idea as asked and answer the note with
   `scripts/ideas/feedback.mjs answer <comment_id> --response "…" [--title …] [--idea-file …]`;
   that closes this request by itself (no `done` needed).
+- `asset` (a comment on a proposed library entry: `asset_id`, `code`, `note`): rewrite that entry's
+  prompt as asked: `prompts.json` with `"code"` set, `library.mjs propose <id> --file …`, then `done`.
 - a post: change the files in the post folder as the comments ask, publish again with
   `publish-html.mjs --project … --dir …` (the review starts over), then `done` with a note listing
   the changes.

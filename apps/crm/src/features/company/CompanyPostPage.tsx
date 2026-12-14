@@ -27,6 +27,7 @@ import { HtmlPage, isHtml, isStored } from "@/features/projects/HtmlPage";
 import { ScriptView } from "@/features/projects/script/ScriptView";
 import { STATE_BADGE } from "./CompanyPostsPage";
 import { type PostReview, useCompanyPost, usePostReviews } from "./queries";
+import { PostVisuals } from "./library/LibraryPage";
 import { StepTracker } from "./StepTracker";
 import {
   allowedDecisions,
@@ -69,6 +70,7 @@ export function CompanyPostPage() {
       <StepTracker step={p.post_step} state={p.post_step_state} />
       <StatusCard post={p} />
       <StepContent post={p} />
+      <PostVisuals projectId={p.id} />
       <History projectId={p.id} />
     </div>
   );

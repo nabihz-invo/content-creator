@@ -29,6 +29,7 @@ import {
   type Subscription,
 } from "./admin-api";
 import { AgentAskCard } from "./AgentAskCard";
+import { LibraryAdminCard } from "./LibraryAdminCard";
 import { AdminOnly, AuditChanges, formatDate, formatMoney, StateBadge, UsageBars } from "./parts";
 import { useSecretStatus } from "@/features/company/setup/setup-data";
 
@@ -772,6 +773,7 @@ function CompanyView({ id }: { id: string }) {
           <UsersCard companyId={id} members={members} brands={brands} />
           <BrandsCard companyId={id} brands={brands} />
           <AgentAskCard companyId={id} brands={brands} />
+          <LibraryAdminCard companyId={id} brands={brands} />
           <ProfileCard company={company} />
           <VoiceKeyCard companyId={company.id} />
         </div>

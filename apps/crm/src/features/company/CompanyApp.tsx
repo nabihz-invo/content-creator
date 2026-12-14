@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { BarChart3, Building2, CalendarDays, Languages, LogOut, Moon, Sun } from "lucide-react";
+import { BarChart3, Building2, CalendarDays, Images, Languages, LogOut, Moon, Sun } from "lucide-react";
 import { useMemo } from "react";
 import {
   createBrowserRouter,
@@ -27,6 +27,7 @@ import type { MessageKey } from "@/lib/i18n/en";
 import { CompanyPostPage } from "./CompanyPostPage";
 import { CompanyPostsPage } from "./CompanyPostsPage";
 import { SetupPage } from "./setup/SetupPage";
+import { LibraryPage } from "./library/LibraryPage";
 import { MonthPlanPage } from "./plan/MonthPlanPage";
 import { SocialPage } from "./social/SocialPage";
 
@@ -47,6 +48,7 @@ export function CompanyApp() {
             { path: "setup", element: <SetupPage /> },
             { path: "social", element: <SocialPage /> },
             { path: "plan", element: <MonthPlanPage /> },
+            { path: "library", element: <LibraryPage /> },
             { path: "*", element: <Navigate to="/" replace /> },
           ],
         },
@@ -82,6 +84,12 @@ function CompanyShell() {
           <Link to="/plan" aria-label={t("plan.nav")}>
             <CalendarDays />
             <span className="hidden sm:inline">{t("plan.nav")}</span>
+          </Link>
+        </Button>
+        <Button variant="ghost" size="sm" asChild>
+          <Link to="/library" aria-label={t("library.nav")}>
+            <Images />
+            <span className="hidden sm:inline">{t("library.nav")}</span>
           </Link>
         </Button>
         <Button variant="ghost" size="sm" asChild>

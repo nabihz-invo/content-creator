@@ -175,6 +175,7 @@ insert into public.month_plans (workspace_id, brand_id, month, version) values (
   returning id as a_mplan \gset
 insert into public.month_plan_items (plan_id, workspace_id, position, post_date, format, topic, key_message)
   values (:'a_mplan', :'a', 1, current_date, 'image', 'A topic', 'A message');
+insert into public.brand_library (workspace_id, brand_id, code, kind, title) values (:'a', tests.default_brand(:'a'), 'IMG-01', 'image', 'A picture');
 
 -- ---------------------------------------------------------------------------
 -- Company B: one user per role (viewer once the enum value is committed), a client, plus outsiders
@@ -232,12 +233,12 @@ select is_empty($$select p.proname from pg_proc p join pg_namespace n on n.oid =
 select is((select array_agg(p.proname::text order by p.proname::text collate "C") from pg_proc p
     join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.prokind = 'f' and has_function_privilege('authenticated', p.oid, 'execute')),
-  array['add_workspace_member', 'admin_agent_status', 'admin_assign_plan', 'admin_audit_log', 'admin_cancel_subscription', 'admin_companies', 'admin_company_brands', 'admin_company_cards',
+  array['add_workspace_member', 'admin_agent_status', 'admin_assign_plan', 'admin_audit_log', 'admin_brand_assets', 'admin_cancel_subscription', 'admin_companies', 'admin_company_brands', 'admin_company_cards',
         'admin_company_members', 'admin_company_posts',
         'admin_company_usage', 'admin_create_company', 'admin_payments', 'admin_plans', 'admin_record_payment',
         'admin_remove_member', 'admin_renew_subscription', 'admin_save_brand', 'admin_save_plan', 'admin_set_brand_archived', 'admin_set_company_status',
         'admin_set_member', 'admin_set_overrides', 'admin_storage_usage', 'admin_subscriptions', 'admin_update_company',
-        'admin_void_payment', 'agent_request_cancel', 'agent_request_comment', 'agent_request_create', 'attach_library_file', 'client_posts', 'client_visible',
+        'admin_void_payment', 'agent_request_cancel', 'agent_request_comment', 'agent_request_create', 'attach_library_file', 'brand_asset_attach', 'brand_asset_retire', 'brand_asset_review', 'brand_asset_save', 'client_posts', 'client_visible',
         'company_clear_secret', 'company_finish_onboarding', 'company_save_brand_kit', 'company_secret_status',
         'company_set_secret', 'company_update_profile', 'company_usage',
         'delete_library_file', 'delete_library_item', 'discard_categories',
