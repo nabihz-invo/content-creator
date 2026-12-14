@@ -52,3 +52,6 @@ content/posts/**/*.pdf
 
 # P8-T16: customer companies' brand kits and posts stay on this PC (backed up to R2 by P8-T27), never in git
 content/clients/
+
+# Python bytecode
+__pycache__/

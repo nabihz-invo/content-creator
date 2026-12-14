@@ -1,0 +1,226 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>FEAT-02 · From paper forms to Stacko</title>
+<!-- FEAT-02 · "Stacko replaces papers and forms", made to be shared on WhatsApp (big centred type, one idea per beat,
+     ~27 s). Same visual language as FEAT-01 (light trails, sparks, 3D tumbles, depth cuts, a dots end card).
+     Story (Product Bible only): paper forms pile up and get lost → handwriting is guessed, nobody knows who signed →
+     the paper breaks into dots → Stacko: a move is one message from the phone (about 10 seconds) → a paper invoice?
+     snap a photo, AI reads it → every move saved with who / what / when (audit trail) → live on one map → end card.
+     English voice: assets/audio/voice/FEAT-02_vo_EN.mp3 (ElevenLabs "Brian", same as FEAT-01); Arabic strings are in
+     place, the Arabic voice comes later. Transitions are silent. Dot moments: paper → logo, and the end card. -->
+<script src="/assets/map-elements/stacko-map-elements.js"></script>
+<script src="/studio/engine/sm-core.js"></script>
+<script src="/studio/engine/sm-components.js"></script>
+<script src="/studio/engine/sm-app.js"></script>
+<style>
+  .lt-svg{position:absolute;left:0;top:0;width:1080px;height:1920px;pointer-events:none;overflow:visible}
+  .form{position:relative;background:#F4F8FA;color:#07162A;font-family:'Readex Pro',sans-serif;border-radius:10px;padding:1.1em 1.25em 1.3em;
+        box-shadow:0 .9em 2.4em rgba(0,0,0,.45);line-height:1.2}
+  .form:after{content:'';position:absolute;left:0;right:0;top:46%;height:2px;background:linear-gradient(90deg,rgba(14,36,64,0),rgba(14,36,64,.10),rgba(14,36,64,0))}
+  .form .hd{display:flex;justify-content:space-between;align-items:baseline;font-weight:600;letter-spacing:.08em;border-bottom:.12em solid #0E2440;padding-bottom:.4em;font-size:.82em}
+  .form .hd small{font-weight:400;color:#2C5974;letter-spacing:.04em}
+  .form .f{display:flex;align-items:baseline;gap:.6em;border-bottom:1.5px solid #C9D8E4;padding:.42em 0 .3em;min-height:1.6em}
+  .form .f span{color:#2C5974;font-size:.62em;letter-spacing:.08em;text-transform:uppercase;min-width:7.2em}
+  .form .f i{position:relative;font-family:'Caveat',cursive;font-style:normal;font-weight:700;color:#2F86B8;font-size:1.45em;line-height:1}
+  .form .f i.x{color:#2C5974;opacity:.55;text-decoration:line-through}
+  .form .ring{position:absolute;left:-.55em;top:-.35em;right:-.55em;bottom:-.25em;overflow:visible;pointer-events:none}
+  .form .sig{position:relative;display:inline-block;width:5.2em;height:1.5em}
+  .form .sig svg{position:absolute;left:0;top:-.2em;width:100%;height:1.8em;overflow:visible}
+  .note-red{font-family:'Caveat',cursive;font-weight:700;color:#F0AAAA;font-size:74px;white-space:nowrap;text-shadow:0 4px 18px rgba(0,0,0,.4)}
+  .shot{position:relative;width:960px;height:1000px}
+  .shot i{position:absolute;width:110px;height:110px;border:9px solid #2EF2EE;filter:drop-shadow(0 0 12px rgba(46,242,238,.7))}
+  .shot i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0;border-radius:26px 0 0 0}
+  .shot i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0;border-radius:0 26px 0 0}
+  .shot i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0;border-radius:0 0 0 26px}
+  .shot i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0;border-radius:0 0 26px 0}
+  .sm-paper .ex{display:none}
+  .sm-ledger table.c1 tr>*:nth-child(2),.sm-ledger table.c2 tr>*:nth-child(3),.sm-ledger table.c0 tr>*:nth-child(1){background:rgba(46,242,238,.22);color:#0E2440}
+  .sm-ledger table.c1 th:nth-child(2),.sm-ledger table.c2 th:nth-child(3),.sm-ledger table.c0 th:nth-child(1){color:#0895A6}
+  .sm-ledger td,.sm-ledger th{transition:none}
+  .halo{position:absolute;left:0;top:0;width:900px;height:900px;border-radius:50%;
+        background:radial-gradient(closest-side,rgba(46,242,238,.38),rgba(46,242,238,.1) 55%,rgba(46,242,238,0));transform:translate(-50%,-50%)}
+</style>
+</head><body><script>
+const R = SM.reel({ title: 'FEAT-02 · From paper forms to Stacko' });
+const NS = 'http://www.w3.org/2000/svg';
+const W = R.w, H = R.h;
+
+/* light trails + sparks (same helpers as FEAT-01) */
+function svgLayer(s) {
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('class', 'lt-svg'); svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = `<defs><filter id="ltg${s.start}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter></defs>`;
+  s.el.appendChild(svg); return svg;
+}
+function trail(s, svg, d, at, dur, o = {}) {
+  const col = o.color || SM.C.glow, w = o.width || 7, fid = svg.querySelector('filter').id, hold = o.hold ?? .25;
+  const g = document.createElementNS(NS, 'g');
+  g.innerHTML = `<path fill="none" stroke="${col}" stroke-width="${w * 3.2}" stroke-linecap="round" filter="url(#${fid})"/>
+                 <path fill="none" stroke="#fff" stroke-width="${w}" stroke-linecap="round"/>`;
+  svg.appendChild(g);
+  const ps = [...g.querySelectorAll('path')], ez = SM.easeFn(o.ease || 'inOutCubic');
+  ps.forEach(pp => pp.setAttribute('d', d));
+  const len = ps[1].getTotalLength(), tail = (o.tail ?? .38) * len;
+  ps.forEach(pp => { pp.style.strokeDasharray = o.keep ? `${len} ${len}` : `${tail} ${len * 2}`; pp.style.opacity = 0; });
+  s.on(at - .001, at + dur + hold, (p, lt) => {
+    if (lt < 0) { ps.forEach(pp => pp.style.opacity = 0); return; }
+    const e = ez(SM.clamp(lt / dur));
+    ps.forEach((pp, i) => {
+      pp.style.strokeDashoffset = o.keep ? len * (1 - e) : len * (1 - e) + tail * (1 - e) - tail;
+      pp.style.opacity = (i === 0 ? .85 : 1) * (o.keep ? 1 : SM.clamp((dur + hold - lt) / hold));
+    });
+  });
+}
+function sparks(s, svg, x, y, at, n = 22, o = {}) {
+  const rnd = SM.rng(o.seed || 7), dots = [];
+  for (let i = 0; i < n; i++) {
+    const c = document.createElementNS(NS, 'circle'); c.setAttribute('r', 2 + rnd() * 3.5); c.setAttribute('fill', i % 3 ? SM.C.glow : '#fff');
+    svg.appendChild(c); dots.push({ c, a: rnd() * Math.PI * 2, v: 160 + rnd() * 380, g: 120 + rnd() * 260 });
+  }
+  s.on(at - .001, at + 1.1, (p, lt) => dots.forEach(dt => {
+    const t = Math.max(0, lt);
+    dt.c.setAttribute('cx', x + Math.cos(dt.a) * dt.v * t); dt.c.setAttribute('cy', y + Math.sin(dt.a) * dt.v * t + dt.g * t * t);
+    dt.c.style.opacity = lt >= 0 && lt < 1.05 ? Math.max(0, 1 - t / 1.05) : 0;
+  }));
+}
+/* a hand-drawn ring that draws itself around a field of a form */
+const RING = '<svg class="ring" viewBox="0 0 100 40" preserveAspectRatio="none"><path d="M8 22 C 6 6, 70 2, 92 12 C 102 20, 88 36, 50 37 C 18 38, 2 30, 10 14" fill="none" stroke="#C2334A" stroke-width="3.2" stroke-linecap="round" vector-effect="non-scaling-stroke" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1"/></svg>';
+function drawRing(s, el, at, dur = .45) { const p = el.querySelector('.ring path'); s.on(at - .001, at + dur, (q, lt) => p.setAttribute('stroke-dashoffset', lt < 0 ? 1 : 1 - SM.easeFn('outCubic')(q))); s.sfx('marker', at, .45); }
+const SIG = '<span class="sig"><svg viewBox="0 0 200 60"><path d="M6 40 C 20 8, 30 52, 44 30 S 60 6, 70 34 C 76 50, 90 14, 104 28 S 128 50, 140 22 C 150 6, 160 46, 196 26" fill="none" stroke="#2F86B8" stroke-width="4" stroke-linecap="round"/></svg></span>';
+
+const FORMS = [
+  [SM.t('STOCK TRANSFER', 'نقل بضاعة'), 'No. 0417', [['Item', 'LED strip 5m'], ['Qty', '4O ?'], ['From', 'Beirut'], ['To', 'Sidon']]],
+  [SM.t('DELIVERY NOTE', 'بوليصة تسليم'), 'No. 1182', [['Item', 'USB-C cable'], ['Qty', '120'], ['Driver', 'Omar']]],
+  [SM.t('GOODS RECEIVED', 'استلام بضاعة'), 'No. 0093', [['Supplier', 'Shenzhen'], ['Cartons', '36'], ['Checked', '??']]],
+  [SM.t('STOCK COUNT', 'جرد'), 'WH-03', [['Desk fan', '83'], ['Desk lamp', '4S'], ['Earbuds', '212']]],
+  [SM.t('RETURN SLIP', 'إيصال مرتجع'), 'No. 0551', [['Item', 'Power bank'], ['Qty', '6'], ['Reason', 'damaged']]],
+  [SM.t('DELIVERY NOTE', 'بوليصة تسليم'), 'No. 1183', [['Item', 'Smart bulb'], ['Qty', '260'], ['Signed', '']]],
+  [SM.t('STOCK TRANSFER', 'نقل بضاعة'), 'No. 0418', [['Item', 'Desk lamp'], ['Qty', '45'], ['From', 'Tripoli']]],
+];
+const formHTML = ([t, no, rows], fs) => `<div class="form" style="font-size:${fs}px;width:${fs * 14}px"><div class="hd"><span>${t}</span><small>${no}</small></div>${
+  rows.map(([k, v]) => `<div class="f"><span>${k}</span>${k === 'Signed' ? SIG : `<i>${v}</i>`}</div>`).join('')}</div>`;
+
+// ── Scene 1 · the paper storm: forms tumble in, the hook stamps, then the wind takes them (0 – 3.6 s) ─────
+const A = R.scene(3.6, { bg: 'night', name: 'paper-storm' });
+const aSvg = svgLayer(A);
+const PILE = [[250, 520, -14], [800, 470, 11], [560, 760, -4], [230, 1180, 9], [850, 1130, -12], [520, 1420, 6], [700, 1690, -8]];
+const rA = SM.rng(5);
+const papers = FORMS.map((f, i) => {
+  const el = A.html(formHTML(f, 26), { x: PILE[i][0], y: PILE[i][1] });
+  const fromX = (i % 2 ? 1 : -1) * (700 + rA() * 300), fromY = -900 + rA() * 400, t0 = .02 + i * .13;
+  A.set(el.layer, { persp: 1500, o: 0 });
+  A.anim(el.layer, { x: [fromX, 0], y: [fromY, 0], r: [PILE[i][2] * 4, PILE[i][2]], rx: [70, 0], ry: [(rA() - .5) * 120, 0], o: [0, 1], s: [1.25, 1] }, t0, .8, 'outCubic');
+  A.sfx('paper', t0 + .5, .3);
+  A.anim(el.layer, { y: -14 - rA() * 20, r: PILE[i][2] + (rA() - .5) * 6 }, t0 + .8, 1.4, 'inOutSine');                      // breathing pile
+  const ax = 1200 + rA() * 500, ay = -500 - rA() * 600;                                                                      // the wind takes them
+  A.anim(el.layer, { x: ax - PILE[i][0] + 540, y: ay, r: PILE[i][2] + 160 + rA() * 160, rx: 50, o: 0 }, 2.2 + (6 - i) * .04, .6, 'inCubic');
+  return el;
+});
+A.notes({ at: .55, stagger: .1, size: 36, clearAt: 2.15,
+  texts: SM.t(['40 or 48?', 'ask Hadi', 'form missing!!', 'who signed?'], ['40 ولا 48؟', 'إسأل هادي', 'الورقة ضاعت!!', 'مين مضى؟']),
+  area: [180, 420, 900, 1500] });
+A.text(SM.t('Still running stock\n*on paper?*', 'بعدك ماشي\n*عالورق؟*'), { y: 930, size: 104, fx: 'stamp', at: .45, out: 'blur', outAt: 2.15, color: '#fff', hlColor: SM.C.glow, lh: 1.1, style: 'pill' });
+A.text(SM.t('Forms get *lost.*', 'الورق *بيضيع.*'), { y: 960, size: 112, fx: 'blur', at: 2.75, color: '#fff', hlColor: SM.C.low });
+trail(A, aSvg, 'M-120 1500 C 260 1180, 700 1240, 1200 380', 2.1, .7, { width: 6 });                                       // the gust
+
+// ── Scene 2 · one form, close up: handwriting is guessed, nobody knows who signed (3.6 – 7.2 s) ────────────
+const B = R.scene(3.6, { bg: 'night', in: 'zoom-through', inDur: .35, name: 'the-form' });
+const big = B.html(`<div class="form" style="font-size:44px;width:860px">
+  <div class="hd"><span>${SM.t('STOCK TRANSFER FORM', 'استمارة نقل بضاعة')}</span><small>No. 0417</small></div>
+  <div class="f"><span>Date</span><i>12/11</i></div>
+  <div class="f"><span>Item</span><i>LED strip 5m</i></div>
+  <div class="f"><span>Qty</span><i class="q">4O ?${RING}</i></div>
+  <div class="f"><span>From</span><i>Beirut</i></div>
+  <div class="f"><span>To</span><i><b class="x" style="font-weight:700;opacity:.55;text-decoration:line-through">Tripoli</b> Sidon</i></div>
+  <div class="f"><span>Signed</span><i class="s" style="display:inline-block">${SIG}${RING}</i></div></div>`, { x: 540, y: 980 });
+B.set(big.layer, { persp: 1600, rx: 18, r: -3, s: .92 });
+B.anim(big.layer, { rx: [18, 0], r: [-3, -1], s: [.92, 1.04] }, 0, 3.0, 'outCubic');
+const qEl = big.box.querySelector('i.q'), sEl = big.box.querySelector('i.s');
+drawRing(B, qEl, .5); drawRing(B, sEl, 2.0);
+const n1 = B.html(`<div class="note-red">${SM.t('40? 48? 4?', '40؟ 48؟ 4؟')}</div>`, { x: 820, y: 1010 });
+B.set(n1.layer, { o: 0, r: -8 }); B.anim(n1.layer, { o: [0, 1], s: [.6, 1] }, .8, .35, 'outBack');
+const n2 = B.html(`<div class="note-red">${SM.t('who?', 'مين؟')}</div>`, { x: 830, y: 1330 });
+B.set(n2.layer, { o: 0, r: 6 }); B.anim(n2.layer, { o: [0, 1], s: [.6, 1] }, 2.3, .35, 'outBack');
+B.text(SM.t('Handwriting gets *guessed.*', 'الخطّ *بينقرا بالتخمين.*'), { y: 1640, size: 72, fx: 'rise', at: .45, out: 'blur', outAt: 1.85, color: '#fff', hlColor: SM.C.low });
+B.text(SM.t('Nobody knows *who signed.*', 'وما حدا بيعرف *مين مضى.*'), { y: 1640, size: 72, fx: 'rise', at: 2.0, color: '#fff', hlColor: SM.C.low });
+B.anim(big.layer, { s: .96, blur: 10, o: 0 }, 3.25, .35, 'inQuad');                                                          // the paper dissolves …
+
+// ── Scene 3 · … into dots that build the Dot core: "With Stacko" (7.2 – 8.5 s) ──────────────────────────────
+const Cd = R.scene(1.3, { bg: 'night', in: 'cut', name: 'paper-to-dots' });
+Cd.dotMorph({ count: 520, x: 540, y: 860, steps: [
+  { at: 0, shape: { text: '█' }, size: 1300, dur: .01 },
+  { at: .08, shape: 'logo', size: 400, dur: .6, spread: .3 },
+] });
+const cSvg = svgLayer(Cd);
+sparks(Cd, cSvg, 540, 860, .62, 24, { seed: 9 });
+Cd.flash(.6, .25, 'rgba(46,242,238,.45)');
+const wm = Cd.html(`<span class="sm-word" style="font-size:132px;font-weight:600;letter-spacing:-.045em;color:#fff">stack<i style="font-style:normal;color:${SM.C.glow}">o</i></span>`, { x: 540, y: 1170 });
+Cd.set(wm.layer, { o: 0 }); Cd.anim(wm.layer, { o: [0, 1], y: [30, 0], blur: [10, 0] }, .5, .45, 'outCubic');
+trail(Cd, cSvg, 'M300 1245 L780 1245', .6, .5, { keep: true, width: 4, hold: .3 });
+
+// ── Scene 4 · the phone: a move is one message, about 10 seconds (8.5 – 12.0 s) ────────────────────────────
+const D = R.scene(3.5, { bg: 'night', in: 'zoom-through', inDur: .35, name: 'one-message' });
+const halo = D.html('<div class="halo"></div>', { x: 540, y: 1010, ax: 0, ay: 0 });
+D.set(halo.layer, { o: 0, s: .6 }); D.anim(halo.layer, { o: [0, 1], s: [.6, 1] }, 0, .7, 'outCubic');
+const c = D.chat({ x: 540, y: 1030, w: 720, title: 'Stacko', sub: SM.t('online', 'متّصل') });
+D.set(c.layer, { persp: 1600, rx: 32, y: 600, o: 0, s: .88 });
+D.anim(c.layer, { y: [600, 0], rx: [32, 0], o: [0, 1], s: [.88, 1] }, 0, .7, 'outCubic');
+D.anim(c.layer, { s: 1.05 }, .8, 2.6, 'inOutSine');
+c.type(.25, SM.t('received 120 USB-C cables at Beirut', 'استلمنا 120 USB-C cable ببيروت'), { cps: 36 });
+c.bot(1.45, SM.t('Got it. Draft sent to Karim to approve.', 'تمام. المسودّة راحت لكريم ليوافق.'), { typing: .3 });
+c.draft(1.95, { code: 'Draft IN-24031', line: '120 × USB-C Cable → WH-01', sku: 'SKU-10311' });
+c.approve(2.75);
+D.text(SM.t('One *message.*', '*رسالة* وحدة.'), { y: 230, size: 84, fx: 'rise', at: .15, out: 'blur', outAt: 1.9, color: '#fff', hlColor: SM.C.glow });
+D.text(SM.t('About *10 seconds.*', 'حوالي *10 ثواني.*'), { y: 230, size: 84, fx: 'zoom', at: 2.35, color: '#fff', hlColor: SM.C.glow });
+const dSvg = svgLayer(D);
+trail(D, dSvg, 'M250 300 C 420 330, 660 330, 830 295', 2.6, .5, { keep: true, width: 5, hold: .6 });
+
+// ── Scene 5 · a paper invoice: snap a photo, AI reads it (12.0 – 16.2 s) ──────────────────────────────────
+const E = R.scene(4.2, { bg: 'night', in: 'zoom-through', inDur: .35, name: 'invoice-photo' });
+const inv = E.invoice({ x: 540, y: 820, w: 860, in: 'drop', at: 0, rot: -3 });
+E.anim(inv.layer, { r: 0, s: .94 }, 1.6, .5, 'outCubic');
+const shot = E.html('<div class="shot"><i></i><i></i><i></i><i></i></div>', { x: 540, y: 820 });
+E.set(shot.layer, { o: 0, s: 1.25 });
+E.anim(shot.layer, { o: [0, 1], s: [1.25, 1] }, 1.2, .4, 'outCubic');
+E.anim(shot.layer, { s: .97 }, 1.6, .12, 'outQuad').anim(shot.layer, { o: 0, s: 1.04 }, 1.85, .3, 'inQuad');
+E.flash(1.62, .22, 'rgba(255,255,255,.85)'); E.sfx('shutter', 1.62, .6);
+inv.scan(1.95, .7);
+E.anim(inv.layer, { y: -330, s: .62, o: .35 }, 2.35, .5, 'inOutCubic');
+inv.draft(2.45, { y: 1170, w: 900, stagger: .14, code: 'SHP-24021' });
+E.text(SM.t('Paper invoice?', 'فاتورة ورق؟'), { y: 230, size: 84, fx: 'rise', at: .1, out: 'blur', outAt: 1.45, color: '#fff' });
+E.text(SM.t('Snap a photo. *AI reads it.*', 'صوّرها. *والذكاء الاصطناعي بيقراها.*'), { y: 1780, size: 66, fx: 'blur', at: 1.65, color: '#fff', hlColor: SM.C.glow, w: 960 });
+
+// ── Scene 6 · the audit trail: every move saved, who / what / when (16.2 – 20.4 s) ─────────────────────────
+const F = R.scene(4.2, { bg: 'night', in: 'zoom-through', inDur: .35, name: 'audit-trail' });
+const lg = F.ledger({ x: 540, y: 930, w: 980, at: .05, stagger: .16,
+  kicker: SM.t('Audit trail', 'سجلّ الحركات'), title: SM.t("Today's moves", 'حركات اليوم'),
+  rows: [
+    ['11:02', 'Rami', SM.t('phone · approved by Karim', 'تلفون · وافق كريم'), 'IN', '120 × USB-C Cable', 'WH-01 Beirut', '520 → 640'],
+    ['10:41', 'Lina', SM.t('invoice photo', 'صورة فاتورة'), 'SHIPMENT', '1,200 units', 'Shenzhen → WH-02', '+1,200'],
+    ['09:41', 'Hadi', SM.t('phone · approved by Karim', 'تلفون · وافق كريم'), 'TRANSFER', '40 × LED Strip 5m', 'WH-01 → WH-02', '640 → 600'],
+    ['08:55', 'Omar', SM.t('quick form', 'فورم سريع'), 'OUT', '12 × Desk Fan', 'WH-03 Tripoli', '95 → 83'],
+  ] });
+F.set(lg.layer, { persp: 1600, rx: 24, o: 0, s: .9 });
+F.anim(lg.layer, { rx: [24, 0], o: [0, 1], s: [.9, 1] }, 0, .6, 'outCubic');
+const tbl = lg.el.querySelector('table');
+F.on(0, 4.2, (p, lt) => { tbl.classList.toggle('c1', lt >= 1.75 && lt < 2.55); tbl.classList.toggle('c2', lt >= 2.55 && lt < 3.2); tbl.classList.toggle('c0', lt >= 3.2); });
+F.text(SM.t('Every move, *saved.*', 'كل حركة *محفوظة.*'), { y: 300, size: 84, fx: 'rise', at: .15, color: '#fff', hlColor: SM.C.glow });
+[[SM.t('Who.', 'مين.'), 1.75], [SM.t('What.', 'شو.'), 2.55], [SM.t('When.', 'وإيمتى.'), 3.2]].forEach(([t, at], i, a) =>
+  F.text(t, { y: 1640, size: 128, fx: 'zoom', at, out: i < a.length - 1 ? 'blur' : undefined, outAt: i < a.length - 1 ? a[i + 1][1] - .05 : undefined, color: SM.C.glow }));
+
+// ── Scene 7 · live on one map (20.4 – 22.9 s) ─────────────────────────────────────────────────────────────
+const G = R.scene(2.5, { bg: 'night', in: 'zoom-through', inDur: .35, name: 'map' });
+const m = G.map({ view: 'all', fade: true, fadeH: 560, whScale: 1.3 });
+m.camera(0, { focus: 'all', zoom: 1.12, dur: .01 });
+m.camera(.05, { focus: 'all', zoom: 1.0, dur: 2.4, ease: 'inOutSine' });
+m.units('W1', .55, +120); m.pulse('W1', .55);
+m.toast(.7, SM.t('Logged: 120 × USB-C Cable → WH-01', 'تسجّلت: 120 × USB-C Cable ← WH-01'));
+G.text(SM.t('Live. *On one map.*', 'مباشرة. *على خريطة وحدة.*'), { y: 300, size: 84, fx: 'blur', at: .2, color: SM.C.abyss, hlColor: SM.C.signal });
+
+// ── End card · dots build "in sight", then the Dot core (22.9 – 27.1 s) ──────────────────────────────────
+R.endcard('dotword', { in: 'blur', dur: 4.2 });
+
+R.grain(.04).vignette(.55).safe();
+R.audio({ voice: SM.t('/assets/audio/voice/FEAT-02_vo_EN.mp3', '/assets/audio/voice/FEAT-02_vo_EN.mp3'), voiceAt: .4,
+          music: '/assets/audio/music/Paperback_Pages.mp3', musicVolume: .2, duck: true });
+R.cover(.95);
+</script></body></html>
