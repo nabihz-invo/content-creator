@@ -36,6 +36,7 @@ import { HtmlPage, isHtml, isStored } from "@/features/projects/HtmlPage";
 import { ScriptView } from "@/features/projects/script/ScriptView";
 import { STATE_BADGE } from "./CompanyPostsPage";
 import { type PostReview, useCompanyPost, usePostReviews } from "./queries";
+import { DeliveredPanel } from "./delivery/DeliveredPanel";
 import { PostVisuals } from "./library/LibraryPage";
 import { StepTracker } from "./StepTracker";
 import {
@@ -99,6 +100,7 @@ export function CompanyPostPage() {
         </div>
         <StepTracker step={p.post_step} state={p.post_step_state} />
         <StatusCard post={p} />
+        <DeliveredPanel projectId={p.id} />
         <StepContent post={p} />
         <PostVisuals projectId={p.id} />
         <History projectId={p.id} />

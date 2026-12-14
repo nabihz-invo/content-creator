@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { BarChart3, Building2, CalendarDays, Images, Languages, LogOut, Moon, Sun } from "lucide-react";
+import { BarChart3, Building2, CalendarDays, CalendarRange, Images, Languages, LogOut, Moon, Sun } from "lucide-react";
 import { useMemo } from "react";
 import {
   createBrowserRouter,
@@ -27,6 +27,7 @@ import type { MessageKey } from "@/lib/i18n/en";
 import { CompanyPostPage } from "./CompanyPostPage";
 import { CompanyPostsPage } from "./CompanyPostsPage";
 import { SetupPage } from "./setup/SetupPage";
+import { CompanyCalendarPage } from "./delivery/CompanyCalendarPage";
 import { LibraryPage } from "./library/LibraryPage";
 import { MonthPlanPage } from "./plan/MonthPlanPage";
 import { SocialPage } from "./social/SocialPage";
@@ -48,6 +49,7 @@ export function CompanyApp() {
             { path: "setup", element: <SetupPage /> },
             { path: "social", element: <SocialPage /> },
             { path: "plan", element: <MonthPlanPage /> },
+            { path: "calendar", element: <CompanyCalendarPage /> },
             { path: "library", element: <LibraryPage /> },
             { path: "*", element: <Navigate to="/" replace /> },
           ],
@@ -80,6 +82,12 @@ function CompanyShell() {
           <img src="/favicon.svg" alt="" className="size-7 rounded-lg" />
           <span className="truncate text-sm font-medium">{workspaceName}</span>
         </Link>
+        <Button variant="ghost" size="sm" asChild>
+          <Link to="/calendar" aria-label={t("companyCalendar.nav")}>
+            <CalendarRange />
+            <span className="hidden sm:inline">{t("companyCalendar.nav")}</span>
+          </Link>
+        </Button>
         <Button variant="ghost" size="sm" asChild>
           <Link to="/plan" aria-label={t("plan.nav")}>
             <CalendarDays />

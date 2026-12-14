@@ -14,6 +14,12 @@ Template:
 
 ---
 
+## 2026-12-16 — P8-T20 Calendar and delivered posts — done
+- Agent/branch: local Claude Code (main)
+- Changes: CRM `apps/crm/src/features/company/delivery/`: `CompanyCalendarPage` (route `/calendar`, header link "Calendar"; reuses `CalendarMonth`; a post's date is `source_metadata.publish_date` or the month plan's `preferred_date`; stopped posts left out), `DeliveredPanel` on the company post page (the post's `delivery` files: picture previews from R2 links, View in a new tab, Download per file, grouped English / Arabic / both languages; "Download all (zip)" when the post has a zip; the 90-day "download before" date, or a note when the files expired), `delivery-data.ts` (+ unit test). EN + AR strings. No database change.
+- Verification: tsc + eslint clean, vitest 40/40. Local stack with the stand-in R2: `r2.mjs put … --kind delivery --project <post> --lang en|ar` (two PNGs and a zip); in the browser the calendar shows the four posts on their dates, the post page shows both previews (loaded from R2), and "Download all" downloads `post.zip`. No console errors.
+- Notes: P8-T26 makes the files (render, zip, upload) and marks the post Ready.
+
 ## 2026-12-16 — P8-T21 Usage card and friendly block messages — done
 - Agent/branch: local Claude Code (main)
 - Changes: CRM `apps/crm/src/features/company/UsageCard.tsx`: "This month · <plan>", renewal date (`period_end`), "N of M posts delivered" with in-progress count and per-format "4/10 carousels", ideas used and left; a block note when no ideas are left ("new ideas open on <date>"), payment is pending, the plan expired, the account is suspended, there is no plan or the company is not active yet. Shown on "Your posts"; Month plan shows only the block note. `apps/crm/src/lib/friendly-error.ts` reads the error code (hint, code or "code: detail" message) and gives an EN/AR sentence (English keeps the database's detail); used by every toast in the company app and the admin Ask card. `formatDay` in `lib/format.ts`; `Bar` exported from admin parts. EN + AR strings.
