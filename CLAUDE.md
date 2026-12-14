@@ -73,6 +73,9 @@ was removed on 2026-11-11, so new notes no longer come from its Comment button; 
 posts sent back still show in the list below. At the start of every session, before other work:
 
 1. `node --env-file=workers/.env scripts/ideas/feedback.mjs list`
+   Also `node --env-file=workers/.env scripts/agent/queue.mjs list`: the agent's request queue (P8-T23,
+   ADR-0016) per company. Open idea notes are listed there as `revise` requests too; answering a note
+   with `feedback.mjs` closes its request. Work through the queue one company at a time.
 2. For each open note: revise the idea as asked (title and/or text; keep the plan ID prefix in
    the title and the idea's structure), then answer it:
    `node --env-file=workers/.env scripts/ideas/feedback.mjs answer <note-id> --response "what you changed" [--title "…"] [--idea-file file.txt]`

@@ -163,8 +163,10 @@ insert into public.company_secrets (workspace_id, kind, vault_secret_id, hint, s
   values (:'a', 'elevenlabs', gen_random_uuid(), 'aaaa', :'a_admin');
 insert into public.post_reviews (project_id, workspace_id, step, decision, actor_id)
   values (:'a_post', :'a', 'post', 'approved', :'a_admin');
-insert into public.ai_requests (job_id, key, stage, params)
-  select j.id, 'iso-a-req', 'analysis', '{}' from public.workflow_jobs j where j.project_id = :'a_post' limit 1;
+insert into public.agent_requests (workspace_id, brand_id, project_id, kind, payload, requested_by)
+  values (:'a', tests.default_brand(:'a'), :'a_post', 'make_plan', '{"summary": "A plan"}', :'a_admin') returning id as a_req \gset
+insert into public.agent_request_comments (request_id, workspace_id, author_id, author_kind, body)
+  values (:'a_req', :'a', :'a_admin', 'company', 'A note');
 
 -- ---------------------------------------------------------------------------
 -- Company B: one user per role (viewer once the enum value is committed), a client, plus outsiders
@@ -227,7 +229,7 @@ select is((select array_agg(p.proname::text order by p.proname::text collate "C"
         'admin_company_usage', 'admin_create_company', 'admin_payments', 'admin_plans', 'admin_record_payment',
         'admin_remove_member', 'admin_renew_subscription', 'admin_save_brand', 'admin_save_plan', 'admin_set_brand_archived', 'admin_set_company_status',
         'admin_set_member', 'admin_set_overrides', 'admin_storage_usage', 'admin_subscriptions', 'admin_update_company',
-        'admin_void_payment', 'attach_library_file', 'client_posts', 'client_visible',
+        'admin_void_payment', 'agent_request_cancel', 'agent_request_comment', 'agent_request_create', 'attach_library_file', 'client_posts', 'client_visible',
         'company_clear_secret', 'company_finish_onboarding', 'company_save_brand_kit', 'company_secret_status',
         'company_set_secret', 'company_update_profile', 'company_usage',
         'delete_library_file', 'delete_library_item', 'discard_categories',

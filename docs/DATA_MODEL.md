@@ -37,6 +37,8 @@ CSV reporting, and idempotency.
 | `tags`, `project_tags` | inbox tagging |
 | `company_secrets` | P8-T16: a company's ElevenLabs key: Vault secret id + last 4 characters; no grants, read through `company_secret_status()` (admins) and `company_secret()` (service role) |
 | `post_reviews` | P8-T15: a company's decisions per post (step idea/plan/visuals/post, approved/changes_requested/declined, comment, actor); insert-only, audited; counts the 3 rounds of changes (ADR-0015) |
+| `agent_requests` | P8-T23 (ADR-0016): the agent's one queue: company, brand, post, job, kind (generate_ideas, make_plan, make_prompts, make_audio, make_post, revise, render_deliver, answer_stage), status open → working → done/failed/cancelled, payload, result, error, idempotency key per company, lease (`locked_by`, `lease_until`). Replaces `ai_requests` (the relay files `answer_stage`); an open idea note files a `revise` request. Members read their company's (not `answer_stage`) |
+| `agent_request_comments` | P8-T23: comments on a request (team, company, agent), with the request's company |
 
 `brands` and `content_projects` get a `workspace_id` column.
 
@@ -134,6 +136,8 @@ manifest — enforced by constraint trigger.
 | `company_update_profile(company, profile)` · `company_save_brand_kit(company, brand, kit)` · `company_finish_onboarding(company)` | CRM (company admin) | P8-T16: profile (not slug/kind/status), brand kit merged into `brand_settings` (languages, audiences, products, voice tone/dont, palette, typography; other keys kept), finish when there is a contact email and a brand. |
 | `company_set_secret` / `company_clear_secret` / `company_secret_status(company)` / `company_secret(company, kind)` | CRM (company admin, platform admin) / agent | P8-T16: ElevenLabs key in Vault; status shows the last 4 only; the value only for the service role. |
 | `review_step(actor, project, step, decision, comment)` | API | P8-T15: the company's approve / request changes / decline; checks step, role and the 3 rounds, records `post_reviews`, then runs the existing action (ADR-0015). |
+| `agent_request_create(company, kind, payload, brand, project, key)` · `agent_request_cancel(id, reason)` · `agent_request_comment(id, body)` | CRM | P8-T23: company admins/editors ask for generate_ideas, make_plan, revise (active plan, idea cap); the platform admin any kind but answer_stage; same key → same request. |
+| `agent_claim(worker, company?, kinds?, lease_minutes)` · `agent_done(id, worker, result)` · `agent_fail(id, worker, error, retry)` · `agent_comment(id, body)` | agent (service role) | P8-T23: oldest first, one company at a time per worker, expired leases taken again; done/fail wake a parked job. `scripts/agent/queue.mjs`. |
 
 All of the above are `security definer`, `search_path = ''`, executable by
 `service_role` only (Edge Functions authorize the user first). User-callable

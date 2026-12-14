@@ -34,7 +34,7 @@ sandboxed frame and rendered locally.
               │ (HMAC-signed)                      │
    ┌──────────┴─────────── owner's PC ───────────────┴──────────────────┐
    │  job runner (workers/job-runner): picks up queued AI jobs,          │
-   │    answers model requests with Claude Code (ADR-0011)               │
+   │    answers model requests with Claude Code (ADR-0011/16)            │
    │  content/: post sources, brand kits, clients/<company>/…            │
    │  scripts/html/publish-html.mjs → CRM · render-approved.mjs → PNG/MP4│
    │  scripts/r2/r2.mjs ↔ Cloudflare R2 (company files, ADR-0013)        │

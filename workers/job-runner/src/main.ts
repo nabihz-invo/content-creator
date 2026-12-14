@@ -4,7 +4,8 @@
  * hands each to `POST /internal/run-job`, HMAC-signed (convention in supabase/functions/_shared/dispatch.ts).
  * Every minute it calls `/internal/recover` (expired leases, escalation, storage cleanup).
  * With the Claude Code relay (ADR-0011) it also answers the stages' model requests with Claude Code
- * on this PC. Creative and render jobs are claimed by their own workers.
+ * on this PC: `answer_stage` requests in the agent queue (`agent_requests`, P8-T23). Other kinds of
+ * request are for a Claude session (P8-T24, scripts/agent/queue.mjs), never for this runner.
  */
 import { createHmac } from "node:crypto";
 import { type AiRequest, answer } from "./claude-code.ts";
@@ -105,20 +106,37 @@ const CLAUDE = process.env.CLAUDE_CODE_OAUTH_TOKEN
   : null;
 const WORKER = `runner-${process.pid}`;
 
+/** An `answer_stage` request as agent_claim returns it. */
+interface StageRequest {
+  id: string;
+  job_id: string;
+  payload: { stage: string; params: AiRequest["params"] };
+}
+
 /** One model request at a time: Claude Code answers, the job wakes and replays its stage. */
 async function answerRequests() {
-  const [req] = await rpc<AiRequest[]>("claim_ai_request", { p_worker_id: WORKER });
-  if (!req) return;
+  const [row] = await rpc<StageRequest[]>("agent_claim", {
+    p_worker: WORKER,
+    p_kinds: ["answer_stage"],
+    p_lease_minutes: 20,
+  });
+  if (!row) return;
+  const req: AiRequest = {
+    id: row.id,
+    job_id: row.job_id,
+    stage: row.payload.stage,
+    params: row.payload.params,
+  };
   const t0 = Date.now();
   try {
     const response = await answer(req, CLAUDE!);
-    await rpc("finish_ai_request", { p_id: req.id, p_response: response, p_error: null });
+    await rpc("agent_done", { p_id: req.id, p_worker: WORKER, p_result: response });
     log(
       `claude-code ${req.stage} ${req.id.slice(0, 8)} answered in ${Math.round((Date.now() - t0) / 1000)} s`,
     );
   } catch (e) {
     const msg = (e as Error).message;
-    await rpc("finish_ai_request", { p_id: req.id, p_response: null, p_error: msg });
+    await rpc("agent_fail", { p_id: req.id, p_worker: WORKER, p_error: msg, p_retry: false });
     log(`claude-code ${req.stage} ${req.id.slice(0, 8)} failed: ${msg.slice(0, 300)}`);
   }
 }
