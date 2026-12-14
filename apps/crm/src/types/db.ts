@@ -102,6 +102,9 @@ export interface ImportedMediaRow {
     files?: string[];
     fonts?: string[];
     source?: string;
+    /** P8-T34: a motion reel's page, played by the engine's own player (play / pause / restart). */
+    reel?: boolean;
+    source_sha256?: string;
   };
   live_url: string | null;
   released_at: string | null;

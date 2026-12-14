@@ -310,3 +310,120 @@ export async function chromium() {
   const req = createRequire(join(CONTENT, "studio", "package.json"));
   return req("playwright").chromium;
 }
+
+// ---------------------------------------------------------------------------
+// Reels (P8-T34): reviewed as their HTML page, played by the engine's own player
+// ---------------------------------------------------------------------------
+const REEL_ORIGIN = "http://reel.local";
+
+/**
+ * Runs in the sandboxed frame before the engine: the reel asks for kit paths ("/assets/…") that are
+ * built at run time, so they can't be swapped in the text. This maps each path to its token (→ R2
+ * link in the CRM) where the page sets it: img / video / audio src, new Audio(), setAttribute,
+ * <style> text (fonts) and inline background images. It also picks the language and keeps the
+ * engine's player to play / pause, a restart button and the time line.
+ */
+function reelPrelude(map, language) {
+  const json = JSON.stringify(map).replace(/</g, "\\u003c");
+  return `<script>/* P8-T34 reel prelude */(function(){"use strict";
+var M=${json};window.SM_LANG=${JSON.stringify(language)};
+function m(u){if(typeof u!=="string")return u;var k=u.replace(/^https?:\\/\\/[^/]+/,"").split("#")[0].split("?")[0];try{k=decodeURI(k)}catch(e){}return M[k]||u}
+function css(t){return typeof t==="string"?t.replace(/url\\(\\s*(['"]?)([^'")]+)\\1\\s*\\)/g,function(x,q,u){var r=m(u);return r===u?x:"url("+q+r+q+")"}):t}
+function prop(o,n,f){var d=Object.getOwnPropertyDescriptor(o,n);if(!d||!d.set)return;Object.defineProperty(o,n,{configurable:true,enumerable:d.enumerable,get:d.get,set:function(v){d.set.call(this,f(v))}})}
+prop(HTMLImageElement.prototype,"src",m);prop(HTMLMediaElement.prototype,"src",m);prop(HTMLSourceElement.prototype,"src",m);prop(HTMLVideoElement.prototype,"poster",m);
+var tc=Object.getOwnPropertyDescriptor(Node.prototype,"textContent");Object.defineProperty(HTMLStyleElement.prototype,"textContent",{configurable:true,get:tc.get,set:function(v){tc.set.call(this,css(v))}});
+["backgroundImage","background"].forEach(function(n){prop(CSSStyleDeclaration.prototype,n,css)});
+var sp=CSSStyleDeclaration.prototype.setProperty;CSSStyleDeclaration.prototype.setProperty=function(n,v,p){return sp.call(this,n,css(v),p)};
+var sa=Element.prototype.setAttribute;Element.prototype.setAttribute=function(n,v){var l=String(n).toLowerCase();if(l==="src"||l==="poster")v=m(String(v));else if(l==="style")v=css(String(v));return sa.call(this,n,v)};
+var A=window.Audio;function Au(s){return s===undefined?new A():new A(m(s))}Au.prototype=A.prototype;window.Audio=Au;
+function fix(el){if(!el||el.nodeType!==1)return;if(el.tagName==="STYLE"){var t=tc.get.call(el),c=css(t);if(c!==t)tc.set.call(el,c);return}
+["src","poster"].forEach(function(a){var v=el.getAttribute(a);if(v){var r=m(v);if(r!==v)sa.call(el,a,r)}});var st=el.getAttribute("style");if(st&&st.indexOf("url(")>=0){var c2=css(st);if(c2!==st)sa.call(el,"style",c2)}
+if(el.classList&&el.classList.contains("sm-player"))player(el);for(var i=0;i<el.children.length;i++)fix(el.children[i])}
+function player(bar){if(bar.querySelector("[data-x=restart]"))return;var b=document.createElement("button");b.dataset.x="restart";b.title="Restart";b.setAttribute("aria-label","Restart");b.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:block;margin:auto"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>';
+b.onclick=function(){var r=bar.querySelector("input[type=range]");r.value=0;r.dispatchEvent(new Event("input"))};var p=bar.querySelector("[data-a=play]");if(p)p.after(b)}
+new MutationObserver(function(l){l.forEach(function(r){if(r.type==="attributes")fix(r.target);else if(r.type==="characterData")fix(r.target.parentNode);else r.addedNodes.forEach(function(n){fix(n.nodeType===1?n:n.parentNode)})})}).observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["src","poster","style"]});
+document.addEventListener("DOMContentLoaded",function(){var s=document.createElement("style");tc.set.call(s,".sm-player [data-a=back],.sm-player [data-a=fwd],.sm-player [data-a=safe],.sm-player [data-a=loop]{display:none}.sm-player{gap:8px;padding:0 8px}.sm-player .tm{min-width:0;font-size:11px;white-space:nowrap}@media (max-width:320px){.sm-player .tm{display:none}}");document.head.appendChild(s)});
+})();</script>`;
+}
+
+/**
+ * A reel page for one language (P8-T34): opens reel.html in a headless browser on a stand-in origin
+ * that serves the kit from content/, steps through the whole timeline and records every file the
+ * reel loads; adds the sound effects, voice and music the player plays. Scripts are inlined; every
+ * other file goes through resolveAsset (→ R2 page file) and is reached through the prelude's map.
+ * Returns { html, assets, size, duration }.
+ */
+export async function bundleReel(file, language, resolveAsset, token = fileToken) {
+  const rel = "/" + relative(CONTENT, file).split(sep).join("/");
+  const missing = new Set();
+  const used = new Set();
+  const browser = await (await chromium()).launch();
+  let meta;
+  try {
+    const page = await browser.newPage({ viewport: { width: 540, height: 960 } });
+    await page.route("**/*", async (route) => {
+      const u = new URL(route.request().url());
+      if (u.origin !== REEL_ORIGIN) return route.abort();
+      const p = decodeURIComponent(u.pathname);
+      const f = local(p);
+      if (!existsSync(f) || !statSync(f).isFile()) {
+        missing.add(p);
+        return route.fulfill({ status: 404, body: "" });
+      }
+      if (p !== rel) used.add(p);
+      const ct = /\.html?$/i.test(p) ? "text/html; charset=utf-8" : /\.m?js$/i.test(p) ? "text/javascript" : mimeOf(p);
+      return route.fulfill({ status: 200, body: readFileSync(f), contentType: ct });
+    });
+    await page.goto(`${REEL_ORIGIN}${rel}?render=1&lang=${language}`, { waitUntil: "load" });
+    meta = await page.evaluate(async () => {
+      await window.SM_READY;
+      const m = window.SM_META();
+      for (let t = 0; t < m.duration; t += 0.25) await window.SM_SEEK(t);
+      await window.SM_SEEK(m.duration);
+      // every declared font face (the CRM's player bar and other weights may use ones the render did not)
+      const fonts = [];
+      for (const ss of document.styleSheets)
+        for (const r of ss.cssRules)
+          if (r instanceof CSSFontFaceRule)
+            for (const x of r.style.getPropertyValue("src").matchAll(/url\(\s*["']?([^"')]+)/g)) fonts.push(x[1]);
+      return { w: m.w, h: m.h, duration: m.duration, sfx: m.sfx, audio: m.audio, fonts };
+    });
+    await page.waitForLoadState("networkidle");
+  } finally {
+    await browser.close();
+  }
+  for (const c of meta.sfx ?? []) used.add(`/assets/audio/sfx/${c.name}.mp3`);
+  for (const f of meta.fonts ?? []) used.add(decodeURIComponent(new URL(f, REEL_ORIGIN + rel).pathname));
+  for (const k of ["voice", "music"])
+    if (typeof meta.audio?.[k] === "string") used.add(decodeURIComponent(new URL(meta.audio[k], REEL_ORIGIN + rel).pathname));
+
+  let html = absoluteRefs(readFileSync(file, "utf8"), file);
+  const inlined = new Set();
+  html = html.replace(/<script\b([^>]*)\bsrc=["'](\/[^"']+)["']([^>]*)><\/script>/gi, (tag, a, src, b) => {
+    const buf = readRoot(src, missing);
+    if (!buf) return tag;
+    inlined.add(src);
+    return `<script${a}${b}>/* ${src.slice(1)} */\n${buf.toString("utf8").replace(/<\/script/gi, "<\\/script")}\n</script>`;
+  });
+  const map = {};
+  const ids = [];
+  for (const p of [...used].sort()) {
+    if (inlined.has(p)) continue;
+    const buf = readRoot(p, missing);
+    if (!buf) continue;
+    const id = await resolveAsset(p, buf);
+    ids.push(id);
+    map[p] = token(id);
+  }
+  if (missing.size) throw new Error(`missing files: ${[...missing].join(", ")}`);
+  html = html.replace(
+    /<head>/i,
+    `<head><meta http-equiv="Content-Security-Policy" content="${CSP}">${reelPrelude(map, language)}`,
+  );
+  return {
+    html,
+    assets: [...new Set(ids)],
+    size: { width: meta.w ?? 1080, height: meta.h ?? 1920 },
+    duration: meta.duration ?? null,
+  };
+}

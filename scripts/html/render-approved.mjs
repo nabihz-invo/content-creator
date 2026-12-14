@@ -80,8 +80,11 @@ for (const p of projects) {
   const rows = await api(
     `/rest/v1/imported_media?project_id=eq.${p.id}&kind=in.(html,video)&or=(storage_path.not.is.null,has_html.is.true)&select=language,kind,slide_index,storage_path,html,checksum,width,height,metadata&order=language,slide_index`,
   );
-  const pages = rows.filter((r) => r.kind === "html");
-  const reels = rows.filter((r) => r.kind === "video" && r.metadata?.preview);
+  // P8-T34: a reel is reviewed as its HTML page (metadata.reel); older reels as a preview video
+  const pages = rows.filter((r) => r.kind === "html" && !r.metadata?.reel);
+  const reels = rows.filter(
+    (r) => (r.kind === "video" && r.metadata?.preview) || (r.kind === "html" && r.metadata?.reel),
+  );
   if (pages.length || reels.length) todo.push({ id, project: p, pages, reels });
 }
 if (only)
@@ -157,13 +160,13 @@ try {
       await page.close();
       rendered++;
     }
-    // Reels: the approved preview was made from reel.html with this checksum; render the full video
+    // Reels: the approved page (or older preview) was made from reel.html with this checksum; render the full video
     // from the same file, or stop if it changed since.
     for (const r of reels) {
       const reel = join(CONTENT, r.metadata.source);
       if (!existsSync(reel) || sha256(readFileSync(reel)) !== r.metadata.source_sha256)
         throw new Error(
-          `${id}: ${r.metadata.source} changed since its preview was approved — publish it again`,
+          `${id}: ${r.metadata.source} changed since it was approved — publish it again`,
         );
       const dir = join(base, r.language);
       mkdirSync(dir, { recursive: true });

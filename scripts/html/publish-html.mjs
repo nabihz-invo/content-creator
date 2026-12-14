@@ -14,21 +14,19 @@
  * Then, unless --keep-files: the post's old PNG / MP4 rows and pages that no longer exist are removed
  * (an old page's Storage file with them), and page files no page uses any more are removed from R2.
  * A changed page puts the post back in review (P5-T18 trigger); unchanged pages are not saved again.
- * Reels (reel.html) are still uploaded as a preview MP4 to Storage until P8-T34 reviews them as HTML.
+ * Reels (reel.html) are saved the same way, one page per language played by the engine (P8-T34).
  */
-import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
+import { existsSync, readFileSync } from "node:fs";
 import { basename, join, relative, resolve as resolvePath } from "node:path";
 import { assertInsideCompany, assertR2Key, foreignReferences } from "../lib/company-scope.mjs";
 import { r2FromEnv } from "../r2/s3.mjs";
-import { makeThumb, putThumb, wantsThumb } from "../thumbs/lib.mjs";
+import { makeThumb, wantsThumb } from "../thumbs/lib.mjs";
 import {
   CONTENT,
   PAGE_MIME,
   api,
   bundlePage,
+  bundleReel,
   fileToken,
   mimeOf,
   postFolder,
@@ -36,7 +34,6 @@ import {
   purgeQueue,
   rpc,
   sha256,
-  upload,
 } from "./lib.mjs";
 
 const argv = process.argv.slice(2);
@@ -149,85 +146,41 @@ async function resolverFor(project, fonts) {
 }
 
 /**
- * A motion reel (reel.html, studio engine) cannot run inside the CRM sandbox (the engine loads its
- * files at run time), so it is reviewed as a small preview video per language: half size, lower
- * quality. The full video is rendered locally after approval (render-approved.mjs), from the same
- * reel.html (its checksum is kept in the row).
+ * A motion reel (reel.html, studio engine) is reviewed as its HTML page, one per language (P8-T34):
+ * lib.mjs → bundleReel records every file the reel loads, the files go to R2 as page files, and the
+ * CRM plays it in the sandboxed frame with the engine's player. No preview video is stored; the MP4
+ * is rendered only after approval (render-approved.mjs) from the same reel.html (checksum kept).
  */
-async function reelItems(id, project, reel, existing) {
+async function reelItems(reel, resolve, fonts) {
   const source = sha256(readFileSync(reel));
-  const tmp = mkdtempSync(join(tmpdir(), `reel-${id}-`));
+  assertOwnFiles(readFileSync(reel, "utf8"), relative(CONTENT, reel));
   const items = [];
   for (const language of ["en", "ar"]) {
-    const cur = existing.find((e) => e.kind === "video" && e.language === language);
-    if (cur?.metadata?.preview && cur.metadata.source_sha256 === source && cur.storage_path) {
-      const { id: _i, live_url: _l, ...keep } = cur;
-      items.push(keep);
-      continue;
-    }
-    const out = join(tmp, `${id}_${language.toUpperCase()}_preview.mp4`);
-    if (dry) {
-      console.log(`    would render the ${language} preview of ${relative(CONTENT, reel)}`);
-      continue;
-    }
-    const r = spawnSync(
-      process.execPath,
-      [
-        "studio/render.mjs",
-        relative(CONTENT, reel),
-        "--lang",
-        language,
-        "--scale",
-        "0.5",
-        "--crf",
-        "30",
-        "--out",
-        out,
-      ],
-      { cwd: CONTENT, stdio: ["ignore", "ignore", "inherit"] },
-    );
-    if (r.status || !existsSync(out))
-      throw new Error(`the ${language} preview of reel.html did not render`);
-    const buf = readFileSync(out);
-    const sum = sha256(buf);
-    const file = `${id}_${language.toUpperCase()}_preview.mp4`;
-    const path = `${project.id}/imported/${language}/${sum.slice(0, 8)}-${file}`;
-    await upload("media", path, buf, "video/mp4");
-    await putThumb("media", path, buf);
-    stats.uploadedPages++;
+    const { html, assets, size, duration } = await bundleReel(reel, language, resolve, fileToken);
+    stats.pages++;
     items.push({
       language,
-      kind: "video",
-      slide_index: null,
-      file_name: file,
-      storage_path: path,
-      mime_type: "video/mp4",
-      file_size: buf.length,
-      width: null,
-      height: null,
-      duration: videoSeconds(out),
-      checksum: sum,
+      kind: "html",
+      slide_index: 1,
+      file_name: `reel-${language}.html`,
+      storage_path: null,
+      html,
+      mime_type: PAGE_MIME,
+      file_size: Buffer.byteLength(html, "utf8"),
+      width: size.width,
+      height: size.height,
+      duration,
+      checksum: sha256(Buffer.from(html, "utf8")),
       metadata: {
-        preview: true,
-        scale: 0.5,
+        reel: true,
+        files: assets,
+        fonts: assets.filter((id) => fonts.has(id)),
         source: relative(CONTENT, reel).split("\\").join("/"),
         source_sha256: source,
       },
     });
   }
-  rmSync(tmp, { recursive: true, force: true });
   return items;
-}
-
-function videoSeconds(file) {
-  try {
-    const ff = createRequire(join(CONTENT, "studio", "package.json"))("ffmpeg-static");
-    const r = spawnSync(ff, ["-hide_banner", "-i", file], { encoding: "utf8" });
-    const m = /Duration: (\d+):(\d+):([\d.]+)/.exec(r.stderr ?? "");
-    return m ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) : null;
-  } catch {
-    return null;
-  }
 }
 
 const projects = oneProject
@@ -301,7 +254,7 @@ for (const id of ids) {
     const same = new Map(
       existing.filter((e) => e.kind === "html").map((e) => [`${e.language}|${e.slide_index}`, e]),
     );
-    const items = reel ? await reelItems(id, project, reel, existing) : [];
+    const items = reel ? await reelItems(reel, resolve, fonts) : [];
     for (const p of pages) {
       assertOwnFiles(readFileSync(p.file, "utf8"), relative(CONTENT, p.file));
       const { html, assets, size } = await bundlePage(p.file, resolve, fileToken);
@@ -345,7 +298,7 @@ for (const id of ids) {
       (e) => !slots.has(slot(e)) && (e.kind === "html" || (!keepFiles && !e.live_url)),
     );
     console.log(
-      `${id} → ${project.title} [${project.status}] ${langs}: ${items.length} ${reel ? "reel previews" : "pages"} ` +
+      `${id} → ${project.title} [${project.status}] ${langs}: ${items.length} ${reel ? "reel pages" : "pages"} ` +
         `(${changed} changed), ${stale.length} old files to remove`,
     );
     if (dry) continue;

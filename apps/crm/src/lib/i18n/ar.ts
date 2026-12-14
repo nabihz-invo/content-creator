@@ -1178,6 +1178,7 @@ export const ar: Record<MessageKey, string> = {
   "delivered.lang.en": "الإنجليزية",
   "delivered.lang.ar": "العربية",
   "delivered.lang.all": "اللغتان",
+  "company.reelHint": "اضغط ▶ لتشغيل الفيديو مع الصوت؛ ↺ يعيده من البداية.",
   "plan.nav": "خطة الشهر",
   "plan.title": "خطة الشهر",
   "plan.subtitle": "يخطط فريق AIPHIN منشورات الشهر لعلامتك التجارية. وافق على الخطة كاملة أو منشورًا تلو الآخر؛ المنشورات الموافق عليها تصبح أفكارًا.",

@@ -32,7 +32,7 @@ import { formatDateTime, textDir } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useImportedMedia, useScripts } from "@/lib/queries";
 import { useWorkspace } from "@/lib/workspace";
-import { HtmlPage, isHtml, isStored } from "@/features/projects/HtmlPage";
+import { HtmlPage, isHtml, isReel, isStored, REEL_BAR } from "@/features/projects/HtmlPage";
 import { ScriptView } from "@/features/projects/script/ScriptView";
 import { STATE_BADGE } from "./CompanyPostsPage";
 import { type PostReview, useCompanyPost, usePostReviews } from "./queries";
@@ -362,10 +362,17 @@ function PostFiles({ projectId, canNote = false }: { projectId: string; canNote?
           <div key={f.id} className="flex w-64 shrink-0 flex-col gap-2">
             <div
               className="overflow-hidden rounded-lg border bg-muted"
-              style={f.width && f.height ? { aspectRatio: `${f.width} / ${f.height}` } : undefined}
+              style={
+                isReel(f)
+                  ? { height: (256 * (f.height ?? 1920)) / (f.width ?? 1080) + REEL_BAR }
+                  : f.width && f.height
+                    ? { aspectRatio: `${f.width} / ${f.height}` }
+                    : undefined
+              }
             >
-              <HtmlPage row={f} fill />
+              <HtmlPage row={f} fill interactive={isReel(f)} />
             </div>
+            {isReel(f) && <p className="text-xs text-muted-foreground">{t("company.reelHint")}</p>}
             {canNote && (
               <SlideNote
                 noteKey={`${f.language ?? "all"}:${f.slide_index ?? i + 1}`}

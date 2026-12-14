@@ -13,6 +13,10 @@ const TOKEN = /@@asset:([^@\s"'()<>]+)@@/g;
 /** P8-T05: @@file:<file id>@@, a page file on R2. */
 const FILE_TOKEN = /@@file:([0-9a-f-]{36})@@/g;
 
+/** Height of the reel engine's player bar (sm-core.js `.sm-player`). */
+export const REEL_BAR = 56;
+export const isReel = (m: Pick<ImportedMediaRow, "metadata">) => !!m.metadata?.reel;
+
 export const isHtml = (m: Pick<ImportedMediaRow, "kind" | "mime_type">) =>
   m.kind === "html" || m.mime_type === "text/html";
 
@@ -134,6 +138,8 @@ export function HtmlPage({
 }) {
   const { t } = useI18n();
   const { srcDoc, error } = useHtmlPage(row, load, !interactive);
+  // A reel plays with its own player bar only where it can be clicked (P8-T34)
+  const reel = isReel(row) && interactive;
   if (error)
     return (
       <span className="flex flex-col items-center gap-1 p-2 text-center text-xs text-muted-foreground">
@@ -152,6 +158,8 @@ export function HtmlPage({
       srcDoc={srcDoc}
       width={row.width ?? 1080}
       height={row.height ?? 1350}
+      native={reel}
+      bar={reel ? REEL_BAR : 0}
       fill={fill}
       maxHeight={maxHeight}
       interactive={interactive}

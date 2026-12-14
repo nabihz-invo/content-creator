@@ -10,6 +10,8 @@ import { useEffect, useRef, useState } from "react";
  * `allow-same-origin` gives it an opaque origin, so it still cannot read the CRM, its storage or
  * cookies; the page's own CSP blocks every request except its signed asset URLs.
  * `fill`: scale to fit both the width and the height of the parent (which must have a height).
+ * `native` (P8-T34, reels): the frame gets its on-screen size and the page fits itself (the reel
+ * engine scales its stage), so its player bar (`bar` px high, below the stage) stays full size.
  */
 export function SandboxedPreview({
   src,
@@ -19,6 +21,8 @@ export function SandboxedPreview({
   maxHeight = 640,
   fill = false,
   interactive = true,
+  native = false,
+  bar = 0,
   title,
 }: {
   src?: string;
@@ -28,6 +32,8 @@ export function SandboxedPreview({
   maxHeight?: number;
   fill?: boolean;
   interactive?: boolean;
+  native?: boolean;
+  bar?: number;
   title: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -42,7 +48,10 @@ export function SandboxedPreview({
     return () => ro.disconnect();
   }, []);
   const limitH = fill ? available.h : maxHeight;
-  const scale = available.w && limitH ? Math.min(available.w / width, limitH / height) : 0;
+  const scale =
+    available.w && limitH ? Math.min(available.w / width, Math.max(limitH - bar, 1) / height) : 0;
+  const boxW = width * scale;
+  const boxH = height * scale + bar;
 
   return (
     <div
@@ -52,7 +61,7 @@ export function SandboxedPreview({
     >
       <div
         className="mx-auto overflow-hidden rounded-lg border bg-black/5 shadow-sm"
-        style={{ width: width * scale, height: height * scale }}
+        style={{ width: boxW, height: boxH }}
       >
         {scale > 0 && (
           <iframe
@@ -66,10 +75,10 @@ export function SandboxedPreview({
             tabIndex={interactive ? undefined : -1}
             data-testid="creative-iframe"
             style={{
-              width,
-              height,
+              width: native ? boxW : width,
+              height: native ? boxH : height,
               border: 0,
-              transform: `scale(${scale})`,
+              transform: native ? undefined : `scale(${scale})`,
               transformOrigin: "0 0",
               pointerEvents: interactive ? undefined : "none",
             }}

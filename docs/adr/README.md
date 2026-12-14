@@ -21,3 +21,4 @@ superseded), Context, Decision, Consequences. Never delete an ADR — supersede 
 | 0014 | Retire n8n, the preview origin and the creative/render worker stages | accepted |
 | 0015 | Company steps derived (`post_step`), company decisions in `post_reviews` via `review_step` | accepted |
 | 0016 | One agent request queue (`agent_requests`); the relay files `answer_stage`, idea notes file `revise` | accepted |
+| 0017 | Reels are reviewed as their HTML page (files recorded at publish, mapped in the sandbox), no preview MP4 | accepted |

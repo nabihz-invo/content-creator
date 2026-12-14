@@ -14,7 +14,7 @@
    * Every post is rendered twice: an English version and an Arabic version — never both languages in one frame.
    * The page reads the version from the URL (?lang=ar, set by `render.mjs --lang ar`) and every string is written
    * once for each language with SM.t('English', 'عربي'). Text in Arabic script is detected automatically. */
-  SM.lang = (() => { try { const q = new URLSearchParams(G.location ? G.location.search : '').get('lang'); return (q || 'en').toLowerCase() === 'ar' ? 'ar' : 'en'; } catch (e) { return 'en'; } })();
+  SM.lang = (() => { try { if (G.SM_LANG) return G.SM_LANG === 'ar' ? 'ar' : 'en'; const q = new URLSearchParams(G.location ? G.location.search : '').get('lang'); return (q || 'en').toLowerCase() === 'ar' ? 'ar' : 'en'; } catch (e) { return 'en'; } })();
   SM.isAr = str => /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/.test(String(str || ''));
   SM.t = (en, ar) => (en && typeof en === 'object' && !Array.isArray(en)) ? (en[SM.lang] ?? en.en) : (SM.lang === 'ar' ? (ar ?? en) : en);
   SM.ar = () => SM.lang === 'ar';

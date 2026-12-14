@@ -132,8 +132,8 @@ Finished posts, carousels and motion reels go to the CRM as HTML, not as PNG/MP4
    Each page is bundled into one small self-contained HTML file (CSS/JS inlined) and saved as text in the
    database; its pictures, fonts and sounds are page files on R2, stored once per brand and shared by
    every post (reused by checksum), never in Supabase Storage (P8-T05). The post's old PNG/MP4 rows and
-   their storage are removed (`--keep-files` keeps them). A motion reel (`reel.html`, no `source/` pages)
-   is still uploaded as a half-size preview MP4 per language until P8-T34.
+   their storage are removed (`--keep-files` keeps them). A motion reel (`reel.html`, no `source/` pages) is saved
+   the same way, one page per language, and plays in the CRM with the engine's player (P8-T34).
 3. The owner reviews it in the CRM (the pages are shown live in a sandboxed frame).
 4. Once approved: `node --env-file=workers/.env scripts/html/render-approved.mjs [--only <ID>]` renders the
    approved pages to `<post>/final/en|ar/slide-NN.png` (reels: the full MP4 from the same `reel.html`) on
