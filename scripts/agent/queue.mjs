@@ -38,6 +38,7 @@ const AGENT_KINDS = [
   "revise",
   "render_deliver",
   "analyse_social",
+  "make_month_plan",
 ];
 const UUID = /^[0-9a-f-]{36}$/;
 

@@ -72,11 +72,23 @@ products). Then
 first with `--dry-run`) and finish with its printed `{"ideas": […]}` as the result. The ideas appear
 in the company's Idea step for approval; the idea cap is checked there.
 
-**make_plan** — payload: `month` (YYYY-MM) and the team's and company's notes.
-Write `plan.md` (and `plan.json`: dated posts with format, topic, key message, language, and the
-pictures/audio each needs with prompts, reusing the brand library where it fits). Until the month
-plan screen exists (P8-T32), finish with `{"summary": "…", "posts": [...]}` as the result and put a
-plain summary in `--note`.
+**make_month_plan** — one brand's plan for one month (P8-T32). Payload: `month` (first day),
+`company_note`, `team_note`, and `revise_of` when the company asked for changes: then `request.json`
+has `previous_plan` (its posts with their status and comments, and the plan comment).
+1. Fit the plan to the company's plan: as many posts per format as its quotas allow (ask the team
+   in a `comment` when unsure), spread over the month, dates that suit the brand's market
+   (holidays, paydays, seasons), in the brand's languages (`language` null = both).
+2. Each post: `topic`, a `key_message` a stranger understands at a glance, `notes`, and its
+   `assets`: what each picture/background/music/voice `shows` in plain words, the full `prompt`, and
+   `code` + `reuse: true` when an approved entry of the brand's library fits.
+3. Revising: keep what the company approved (same `from_item`, unchanged), change what it asked,
+   replace declined posts only if the comment asks for it.
+4. `plan.json` (shape in `scripts/agent/save-plan.mjs`), then
+   `node --env-file=workers/.env scripts/agent/save-plan.mjs <id> --file <folder>/plan.json --dry-run`,
+   then without `--dry-run`, and `done <id> --result-json '{"plan_id": "…"}' --note "<summary>"`.
+The company approves the plan or post by post in its Month plan page; approved posts become ideas.
+
+**make_plan** — older name for a month plan; put it back with `fail --error "use make_month_plan"`.
 
 **make_prompts** — for a post. Write `prompts.md`: per picture what it shows (plain words for the
 company), the full prompt, size, where it is used, and the "green placeholder" notes when a screen

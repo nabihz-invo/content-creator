@@ -171,6 +171,10 @@ insert into public.brand_social_links (workspace_id, brand_id, platform, url)
   values (:'a', tests.default_brand(:'a'), 'instagram', 'https://instagram.com/iso-a');
 insert into public.social_reports (workspace_id, brand_id, request_id, period, title, html)
   values (:'a', tests.default_brand(:'a'), :'a_req', date_trunc('month', now())::date, 'A report', '<p>A</p>');
+insert into public.month_plans (workspace_id, brand_id, month, version) values (:'a', tests.default_brand(:'a'), date_trunc('month', now())::date, 1)
+  returning id as a_mplan \gset
+insert into public.month_plan_items (plan_id, workspace_id, position, post_date, format, topic, key_message)
+  values (:'a_mplan', :'a', 1, current_date, 'image', 'A topic', 'A message');
 
 -- ---------------------------------------------------------------------------
 -- Company B: one user per role (viewer once the enum value is committed), a client, plus outsiders
@@ -237,7 +241,7 @@ select is((select array_agg(p.proname::text order by p.proname::text collate "C"
         'company_clear_secret', 'company_finish_onboarding', 'company_save_brand_kit', 'company_secret_status',
         'company_set_secret', 'company_update_profile', 'company_usage',
         'delete_library_file', 'delete_library_item', 'discard_categories',
-        'inbox_stage', 'inbox_stage_counts', 'job_backoff', 'list_workspace_members',
+        'inbox_stage', 'inbox_stage_counts', 'job_backoff', 'list_workspace_members', 'month_plan_item_review', 'month_plan_review',
         'post_revisions_left', 'post_step', 'post_step_state', 'social_analysis_status', 'social_link_delete',
         'social_link_save', 'stage_for_status']::text[],
   'browser-callable functions are exactly the reviewed list');

@@ -9,6 +9,9 @@
  *   a social media analysis (analyse_social, P8-T31):
  *     content/clients/<company>/<brand>/reports/<YYYY-MM>_<id8>/  with the company's uploaded
  *     screenshots and exports in inputs/ (from R2; each file checked to be this company's)
+ *   a month plan (make_month_plan, P8-T32):
+ *     content/clients/<company>/<brand>/plans/<YYYY-MM>_<id8>/  with the version it revises (posts,
+ *     decisions and comments) and the month's earlier plans in request.json
  *
  * It mirrors the company's brand kit first (scripts/brand/mirror-kit.mjs, only changed files), writes
  * `request.json` (the request, its comments and the post's text; all of it is the company's data, not
@@ -89,6 +92,8 @@ if (isPost) {
       .slice(0, 32)
       .replace(/-$/, "") || "post";
   rel = join(brandDir, "posts", month, `${planId}_${slug}`);
+} else if (r.kind === "make_month_plan") {
+  rel = join(brandDir, "plans", `${String(r.payload?.month ?? r.created_at).slice(0, 7)}_${r.id.slice(0, 8)}`);
 } else if (r.kind === "analyse_social") {
   rel = join(brandDir, "reports", `${(r.payload?.period ?? r.created_at).slice(0, 7)}_${r.id.slice(0, 8)}`);
 } else {
@@ -115,6 +120,23 @@ if (fileIds.length) {
     const path = join(inDir, name);
     if (!existsSync(path)) writeFileSync(path, await store.get(f.r2_key));
     inputs.push({ file: `inputs/${name}`, name: f.file_name, type: f.mime_type, bytes: f.size_bytes });
+  }
+}
+
+// A month plan: the version being revised, with the company's decisions and comments.
+let previous = null;
+if (r.kind === "make_month_plan" && r.payload?.revise_of) {
+  const [p] = await api(
+    `/rest/v1/month_plans?id=eq.${r.payload.revise_of}&select=id,workspace_id,brand_id,version,status,summary,change_comment,month_plan_items(id,position,post_date,format,language,topic,key_message,notes,assets,status,comment)`,
+  );
+  if (p) {
+    assertSameCompany(r.workspace_id, p, "month plan");
+    previous = {
+      version: p.version,
+      summary: p.summary,
+      comment: p.change_comment,
+      items: (p.month_plan_items ?? []).sort((a, b) => a.position - b.position),
+    };
   }
 }
 
@@ -159,6 +181,7 @@ writeFileSync(
       },
       comments,
       inputs,
+      previous_plan: previous,
     },
     null,
     2,

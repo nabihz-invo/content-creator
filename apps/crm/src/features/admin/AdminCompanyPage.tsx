@@ -28,6 +28,7 @@ import {
   type CompanyBrand,
   type Subscription,
 } from "./admin-api";
+import { AgentAskCard } from "./AgentAskCard";
 import { AdminOnly, AuditChanges, formatDate, formatMoney, StateBadge, UsageBars } from "./parts";
 import { useSecretStatus } from "@/features/company/setup/setup-data";
 
@@ -770,6 +771,7 @@ function CompanyView({ id }: { id: string }) {
         <div className="flex flex-col gap-4">
           <UsersCard companyId={id} members={members} brands={brands} />
           <BrandsCard companyId={id} brands={brands} />
+          <AgentAskCard companyId={id} brands={brands} />
           <ProfileCard company={company} />
           <VoiceKeyCard companyId={company.id} />
         </div>
