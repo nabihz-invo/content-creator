@@ -5,6 +5,8 @@
  *   POST   /api/files/uploads        → { file, upload_url }  (then PUT the bytes to upload_url)
  *   POST   /api/files/:id/complete   → checks the stored size in R2, marks the file ready
  *   GET    /api/files/:id/url        → { url } to view; ?download=1 saves it under its name
+ *   POST   /api/files/links          → { links: { id: url } } for many files (a post page's pictures, P8-T05);
+ *                                      thumbs: true gives each file's small copy when it has one
  *   DELETE /api/files/:id            → removes the object, keeps the record (status deleted)
  */
 import type { Context, Hono } from "hono";
@@ -118,6 +120,23 @@ export function registerFilesRoutes(app: Hono, deps: Deps) {
       downloadName: download ? f!.file_name : undefined,
     });
     return c.json({ url, expires_in: 900, file: publicFile(f!) });
+  });
+
+  app.post("/files/links", async (c) => {
+    const userId = await requireUser(c.req.raw, deps.auth);
+    await enforceRateLimit(sql, `user:${userId}:file-links`, 600);
+    const b = validate<{ ids: string[]; thumbs?: boolean }>("fileLinks", await body(c));
+    const r2 = store();
+    // Files the caller may not see are simply left out (the page shows them as missing).
+    const rows = await sql<{ id: string; r2_key: string; mime_type: string }[]>`
+      select * from public.file_view_keys(${userId}::uuid, ${b.ids}::uuid[], ${b.thumbs ?? false})`;
+    const links: Record<string, string> = {};
+    await Promise.all(
+      rows.map(async (r) => {
+        links[r.id] = await r2.signGet(r.r2_key, { expiresIn: 3600, contentType: r.mime_type });
+      }),
+    );
+    return c.json({ links, expires_in: 3600 });
   });
 
   app.delete("/files/:id", async (c) => {

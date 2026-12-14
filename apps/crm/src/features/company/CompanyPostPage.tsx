@@ -23,7 +23,7 @@ import { formatDateTime, textDir } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useImportedMedia, useScripts } from "@/lib/queries";
 import { useWorkspace } from "@/lib/workspace";
-import { HtmlPage, isHtml } from "@/features/projects/HtmlPage";
+import { HtmlPage, isHtml, isStored } from "@/features/projects/HtmlPage";
 import { ScriptView } from "@/features/projects/script/ScriptView";
 import { STATE_BADGE } from "./CompanyPostsPage";
 import { type PostReview, useCompanyPost, usePostReviews } from "./queries";
@@ -266,7 +266,7 @@ function PostFiles({ projectId }: { projectId: string }) {
   const { t, locale } = useI18n();
   const media = useImportedMedia(projectId);
   // Only pages that are stored can be shown (a released file has no page left).
-  const pages = (media.data ?? []).filter((m) => isHtml(m) && !!m.storage_path);
+  const pages = (media.data ?? []).filter((m) => isHtml(m) && isStored(m));
   const langs = [...new Set(pages.map((m) => m.language))];
   const [pick, setPick] = useState<string | null>(null);
   const lang = pick ?? (langs.includes(locale) ? locale : (langs[0] ?? null));

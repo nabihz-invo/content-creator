@@ -544,12 +544,12 @@ export function useCardHtml(projectIds: string[]) {
       const { data, error } = await supabase
         .from("imported_media")
         .select(
-          "id, project_id, language, kind, slide_index, file_name, storage_path, mime_type, file_size, width, height, duration, metadata, live_url, released_at",
+          "id, project_id, language, kind, slide_index, file_name, storage_path, has_html, checksum, mime_type, file_size, width, height, duration, metadata, live_url, released_at",
         )
         .in("project_id", projectIds)
         .eq("kind", "html")
         .eq("slide_index", 1)
-        .not("storage_path", "is", null);
+        .or("storage_path.not.is.null,has_html.is.true");
       if (error) throw error;
       const best: Record<string, ImportedMediaRow> = {};
       for (const m of (data ?? []) as ImportedMediaRow[])
@@ -567,7 +567,7 @@ export function useImportedMedia(projectId: string | undefined) {
       const { data, error } = await supabase
         .from("imported_media")
         .select(
-          "id, project_id, language, kind, slide_index, file_name, storage_path, mime_type, file_size, width, height, duration, metadata, live_url, released_at",
+          "id, project_id, language, kind, slide_index, file_name, storage_path, has_html, checksum, mime_type, file_size, width, height, duration, metadata, live_url, released_at",
         )
         .eq("project_id", projectId!)
         .order("language", { ascending: true, nullsFirst: true })

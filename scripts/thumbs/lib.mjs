@@ -5,14 +5,32 @@
  * is only downloaded in the viewer. Deleting a file queues its thumbnail too (migration
  * 20261128100000), so nothing is left behind.
  *
- * Made with ffmpeg (FFMPEG_PATH, or `ffmpeg` on PATH): fit in 512×512, WebP quality 72, about
+ * Made with ffmpeg (see ffmpegBin): fit in 512×512, WebP quality 72, about
  * 20–40 KB instead of 1–5 MB. Videos use the frame at 0.5 s.
  */
 import { spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { extname, join } from "node:path";
-import { send, URL_, H } from "../html/lib.mjs";
+import { CONTENT, send, URL_, H } from "../html/lib.mjs";
+
+/**
+ * The ffmpeg to use: FFMPEG_PATH when it exists on this computer (workers/.env is shared between
+ * PCs, so it may name another machine's path), else the content studio's ffmpeg-static (it has the
+ * WebP encoder; Homebrew's ffmpeg may not), else `ffmpeg` on PATH.
+ */
+function ffmpegBin() {
+  const env = process.env.FFMPEG_PATH;
+  if (env && existsSync(env)) return env;
+  try {
+    const bundled = createRequire(join(CONTENT, "studio", "package.json"))("ffmpeg-static");
+    if (bundled && existsSync(bundled)) return bundled;
+  } catch {
+    // studio not installed on this computer
+  }
+  return "ffmpeg";
+}
 
 export const THUMB_SUFFIX = ".thumb.webp";
 export const THUMB_MIN_BYTES = 100 * 1024;
@@ -49,7 +67,7 @@ export async function makeThumb(buf, name) {
     const src = join(dir, `src${ext}`);
     const out = join(dir, "out.webp");
     writeFileSync(src, buf);
-    await run(process.env.FFMPEG_PATH || "ffmpeg", [
+    await run(ffmpegBin(), [
       "-v",
       "error",
       "-y",

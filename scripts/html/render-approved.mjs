@@ -4,8 +4,10 @@
  *
  *   node --env-file=workers/.env scripts/html/render-approved.mjs [--only IDEA-054,IDEA-060] [--out DIR] [--force] [--scale 1]
  *
- * Renders the pages exactly as they were approved in the CRM: each page is downloaded from storage,
- * its @@asset:…@@ tokens are swapped for signed URLs and it is screenshot in Chromium at its own size.
+ * Renders the pages exactly as they were approved in the CRM: each page is read from the database
+ * (P8-T05; older pages are downloaded from Storage), its @@file:<id>@@ tokens are swapped for the
+ * file's bytes read from R2 (data URLs; @@asset:…@@ tokens of older pages for signed Storage URLs)
+ * and it is screenshot in Chromium at its own size.
  * Output: <post folder>/final/en/slide-01.png …, ar/… plus approved.json (page checksums), or
  * <DIR>/<ID>/en/… with --out. Without --only, every approved HTML post that has no approved.json yet
  * (or an older one) is rendered; --force renders again.
@@ -13,17 +15,43 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
+import { assertR2Key } from "../lib/company-scope.mjs";
+import { r2FromEnv } from "../r2/s3.mjs";
 import {
   CONTENT,
   api,
   chromium,
   download,
+  fileTokenIds,
   postFolder,
+  resolveFileTokens,
   resolveTokens,
   sha256,
   signMany,
   tokenPaths,
 } from "./lib.mjs";
+
+// R2 page files as data URLs, read once per run (a file id never changes its bytes)
+let store = null;
+const dataUrls = new Map();
+async function fileDataUrls(ids) {
+  const missing = ids.filter((id) => !dataUrls.has(id));
+  for (let i = 0; i < missing.length; i += 100) {
+    const batch = missing.slice(i, i + 100);
+    const rows = await api(
+      `/rest/v1/files?id=in.(${batch.join(",")})&status=eq.ready&select=id,workspace_id,r2_key,mime_type`,
+    );
+    store ??= r2FromEnv();
+    for (const r of rows) {
+      assertR2Key(r.workspace_id, r.r2_key); // company guard (P8-T08)
+      const buf = await store.get(r.r2_key);
+      dataUrls.set(r.id, `data:${r.mime_type};base64,${buf.toString("base64")}`);
+    }
+  }
+  return Object.fromEntries(
+    ids.filter((id) => dataUrls.has(id)).map((id) => [id, dataUrls.get(id)]),
+  );
+}
 
 const argv = process.argv.slice(2);
 const opt = (k) => {
@@ -50,7 +78,7 @@ for (const p of projects) {
   const id = p.source_metadata?.plan_id;
   if (!id || (only && !only.has(id))) continue;
   const rows = await api(
-    `/rest/v1/imported_media?project_id=eq.${p.id}&kind=in.(html,video)&storage_path=not.is.null&select=language,kind,slide_index,storage_path,checksum,width,height,metadata&order=language,slide_index`,
+    `/rest/v1/imported_media?project_id=eq.${p.id}&kind=in.(html,video)&or=(storage_path.not.is.null,has_html.is.true)&select=language,kind,slide_index,storage_path,html,checksum,width,height,metadata&order=language,slide_index`,
   );
   const pages = rows.filter((r) => r.kind === "html");
   const reels = rows.filter((r) => r.kind === "video" && r.metadata?.preview);
@@ -98,9 +126,11 @@ try {
       }
     }
     const htmls = await Promise.all(
-      pages.map(async (p) => (await download("media", p.storage_path)).toString("utf8")),
+      pages.map(async (p) => p.html ?? (await download("media", p.storage_path)).toString("utf8")),
     );
-    const urls = await signMany("brand-assets", [...new Set(htmls.flatMap(tokenPaths))], 1800);
+    const oldPaths = [...new Set(htmls.flatMap(tokenPaths))];
+    const urls = oldPaths.length ? await signMany("brand-assets", oldPaths, 1800) : {};
+    const files = await fileDataUrls([...new Set(htmls.flatMap(fileTokenIds))]);
     for (const [k, p] of pages.entries()) {
       const page = await context.newPage();
       await page.setViewportSize({ width: p.width ?? 1080, height: p.height ?? 1350 });
@@ -110,7 +140,9 @@ try {
         "response",
         (r) => r.status() >= 400 && failedReq.push(`${r.status()} ${r.url().split("?")[0]}`),
       );
-      await page.setContent(resolveTokens(htmls[k], urls), { waitUntil: "networkidle" });
+      await page.setContent(resolveFileTokens(resolveTokens(htmls[k], urls), files), {
+        waitUntil: "networkidle",
+      });
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(250);
       if (failedReq.length)

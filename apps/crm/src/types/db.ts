@@ -81,16 +81,26 @@ export interface ImportedMediaRow {
   slide_index: number | null;
   file_name: string;
   storage_path: string | null;
+  /** P8-T05: the page is stored as text in the row (load it with useHtmlPage), not in Storage. */
+  has_html: boolean;
+  /** sha256 of the stored file or page; a new value means new content. */
+  checksum: string;
   mime_type: string;
   file_size: number;
   width: number | null;
   height: number | null;
   duration: number | null;
-  /** html pages (P5-T25): `assets` are the brand-assets paths the page points at with @@asset:…@@ tokens. */
+  /**
+   * html pages: `assets` are the brand-assets Storage paths of a page published before P8-T05
+   * (@@asset:…@@ tokens); `files` are the R2 page files of a newer page (@@file:<id>@@ tokens), and
+   * `fonts` the ones among them that are fonts (inlined, since a sandboxed page can't load them).
+   */
   metadata: {
     needs_native_review?: boolean;
     kept_locally?: boolean;
     assets?: string[];
+    files?: string[];
+    fonts?: string[];
     source?: string;
   };
   live_url: string | null;

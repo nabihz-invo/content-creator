@@ -5,25 +5,31 @@
  *   node --env-file=workers/.env scripts/html/publish-html.mjs --only IDEA-054,IDEA-060 [--dry-run] [--keep-files]
  *
  * For each plan ID: finds content/posts/<month>/<ID>_<slug>/source/*.html, bundles every page
- * (lib.mjs → bundlePage), stores the pages as imported_media rows of kind 'html' (one per language
- * and slide) and the captions / hashtags from caption_en.txt, caption_ar.txt, caption.txt, hashtags.txt.
- * Pictures and fonts are stored once per brand: a file already in the brand library is reused,
- * any other file goes to brand-assets/<brand>/html-assets/<sha256>/<name> (html_assets).
+ * (lib.mjs → bundlePage) and saves each page as text in an imported_media row of kind 'html' (one per
+ * language and slide), with the captions / hashtags from caption_en.txt, caption_ar.txt, caption.txt,
+ * hashtags.txt. Nothing goes to Supabase Storage (P8-T05).
+ * Pictures, fonts and sounds are page files on R2 (files, kind 'asset'), stored once per brand under
+ * companies/<company>/asset/…: a file with the same checksum is reused; big pictures also get a
+ * small WebP copy (code thumb:<file id>) for the CRM grids. Pages point at them with @@file:<id>@@.
  * Then, unless --keep-files: the post's old PNG / MP4 rows and pages that no longer exist are removed
- * with their storage, and shared files no page uses any more are deleted.
- * A changed page puts the post back in review (P5-T18 trigger); unchanged pages are not re-uploaded.
+ * (an old page's Storage file with them), and page files no page uses any more are removed from R2.
+ * A changed page puts the post back in review (P5-T18 trigger); unchanged pages are not saved again.
+ * Reels (reel.html) are still uploaded as a preview MP4 to Storage until P8-T34 reviews them as HTML.
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { basename, join, relative } from "node:path";
-import { putThumb } from "../thumbs/lib.mjs";
+import { assertR2Key } from "../lib/company-scope.mjs";
+import { r2FromEnv } from "../r2/s3.mjs";
+import { makeThumb, putThumb, wantsThumb } from "../thumbs/lib.mjs";
 import {
   CONTENT,
   PAGE_MIME,
   api,
   bundlePage,
+  fileToken,
   mimeOf,
   postFolder,
   postPages,
@@ -55,60 +61,82 @@ if (!ids.length) {
 const readText = (dir, name) =>
   existsSync(join(dir, name)) ? readFileSync(join(dir, name), "utf8").trim() : undefined;
 
-// checksum → storage path, per brand (brand library first, then html_assets)
+const store = dry ? null : r2FromEnv();
+const FONT = /^font\/|^application\/font/;
+
+// checksum → page file id, per brand (ready 'asset' files on R2)
 const known = new Map();
 async function loadKnown(brand) {
   if (known.has(brand)) return known.get(brand);
   const m = new Map();
   for (let from = 0; ; from += 1000) {
     const rows = await api(
-      `/rest/v1/brand_assets?brand_id=eq.${brand}&checksum=not.is.null&select=checksum,storage_path&order=created_at.asc`,
+      `/rest/v1/files?brand_id=eq.${brand}&kind=eq.asset&status=eq.ready&checksum=not.is.null&select=id,checksum,mime_type&order=created_at.asc`,
       { headers: { Range: `${from}-${from + 999}` } },
     );
-    for (const r of rows) if (!m.has(r.checksum)) m.set(r.checksum, r.storage_path);
+    for (const r of rows) if (!m.has(r.checksum)) m.set(r.checksum, r);
     if (rows.length < 1000) break;
   }
-  // A dry run may come before the P5-T25 migration is applied (no html_assets table yet).
-  const shared = await api(
-    `/rest/v1/html_assets?brand_id=eq.${brand}&select=checksum,storage_path`,
-  ).catch((e) => {
-    if (dry && /PGRST205|42P01/.test(e.message)) return [];
-    throw e;
-  });
-  for (const r of shared) if (!m.has(r.checksum)) m.set(r.checksum, r.storage_path);
   known.set(brand, m);
   return m;
 }
 
-const stats = { pages: 0, uploadedPages: 0, newAssets: 0, newAssetBytes: 0, removed: 0 };
+const stats = { pages: 0, uploadedPages: 0, newAssets: 0, newAssetBytes: 0, removed: 0, thumbs: 0 };
 
-async function resolverFor(brand) {
-  const m = await loadKnown(brand);
+/** Uploads one page file to R2 through the database checks (type, size caps, storage left). */
+async function putAsset(project, name, buf, mime, code = null) {
+  const f = await rpc("file_request_upload", {
+    p_actor: null,
+    p_workspace_id: project.workspace_id,
+    p_kind: "asset",
+    p_file_name: name,
+    p_mime_type: mime,
+    p_size: buf.length,
+    p_brand_id: project.brand_id,
+    p_project_id: null,
+    p_code: code,
+    p_language: null,
+    p_checksum: sha256(buf),
+  });
+  assertR2Key(project.workspace_id, f.r2_key); // company guard (P8-T08)
+  await store.put(f.r2_key, buf, mime);
+  const size = await store.size(f.r2_key);
+  return rpc("file_mark_ready", { p_actor: null, p_file_id: f.id, p_actual_size: size });
+}
+
+/** rootPath + bytes → the page file id (reused, or uploaded now); fonts are collected in `fonts`. */
+async function resolverFor(project, fonts) {
+  const m = await loadKnown(project.brand_id);
   return async (rootPath, buf) => {
     const sum = sha256(buf);
-    if (m.has(sum)) return m.get(sum);
-    const name = basename(rootPath).replace(/[^A-Za-z0-9._-]/g, "_");
-    const path = `${brand}/html-assets/${sum}/${name}`;
-    if (!dry) {
-      await upload("brand-assets", path, buf, mimeOf(rootPath));
-      await putThumb("brand-assets", path, buf);
-      await api("/rest/v1/html_assets", {
-        method: "POST",
-        headers: { "content-type": "application/json", Prefer: "resolution=ignore-duplicates" },
-        body: JSON.stringify({
-          brand_id: brand,
-          checksum: sum,
-          storage_path: path,
-          mime_type: mimeOf(rootPath),
-          file_size: buf.length,
-          source_path: rootPath.replace(/^\/+/, ""),
-        }),
-      });
+    const mime = mimeOf(rootPath);
+    let row = m.get(sum);
+    if (!row) {
+      const name = basename(rootPath).replace(/[^A-Za-z0-9._-]/g, "_");
+      stats.newAssets++;
+      stats.newAssetBytes += buf.length;
+      if (dry) {
+        row = { id: `00000000-0000-4000-8000-${sum.slice(0, 12)}`, mime_type: mime };
+      } else {
+        try {
+          row = await putAsset(project, name, buf, mime);
+        } catch (e) {
+          throw new Error(`${rootPath.replace(/^\/+/, "")}: ${e.message}`);
+        }
+        if (wantsThumb(name, buf.length)) {
+          try {
+            const thumb = await makeThumb(buf, name);
+            await putAsset(project, `${name}.thumb.webp`, thumb, "image/webp", `thumb:${row.id}`);
+            stats.thumbs++;
+          } catch (e) {
+            console.error(`    small copy of ${name} skipped: ${e.message}`); // the CRM shows the original
+          }
+        }
+      }
+      m.set(sum, row);
     }
-    stats.newAssets++;
-    stats.newAssetBytes += buf.length;
-    m.set(sum, path);
-    return path;
+    if (FONT.test(row.mime_type ?? mime)) fonts.add(row.id);
+    return row.id;
   };
 }
 
@@ -195,7 +223,7 @@ function videoSeconds(file) {
 }
 
 const projects = await api(
-  "/rest/v1/content_projects?source_metadata->>origin=eq.content_plan_import&select=id,title,status,brand_id,source_metadata",
+  "/rest/v1/content_projects?source_metadata->>origin=eq.content_plan_import&select=id,title,status,workspace_id,brand_id,source_metadata",
 );
 const brands = new Set();
 let failed = 0;
@@ -233,48 +261,49 @@ for (const id of ids) {
   }
   brands.add(project.brand_id);
   try {
-    const resolve = await resolverFor(project.brand_id);
+    const fonts = new Set();
+    const resolve = await resolverFor(project, fonts);
     const existing = await api(
-      `/rest/v1/imported_media?project_id=eq.${project.id}&select=id,language,kind,slide_index,file_name,checksum,storage_path,mime_type,file_size,width,height,duration,metadata,live_url`,
+      `/rest/v1/imported_media?project_id=eq.${project.id}&select=id,language,kind,slide_index,file_name,checksum,storage_path,has_html,mime_type,file_size,width,height,duration,metadata,live_url`,
     );
     const same = new Map(
       existing.filter((e) => e.kind === "html").map((e) => [`${e.language}|${e.slide_index}`, e]),
     );
     const items = reel ? await reelItems(id, project, reel, existing) : [];
     for (const p of pages) {
-      const { html, assets, size } = await bundlePage(p.file, resolve);
-      const buf = Buffer.from(html, "utf8");
-      const sum = sha256(buf);
+      const { html, assets, size } = await bundlePage(p.file, resolve, fileToken);
+      const sum = sha256(Buffer.from(html, "utf8"));
       const cur = same.get(`${p.language}|${p.slide}`);
-      const file = `slide-${String(p.slide).padStart(2, "0")}.html`;
-      const storage =
-        cur?.checksum === sum
-          ? cur.storage_path
-          : `${project.id}/html/${p.language}/${sum.slice(0, 8)}-${file}`;
-      if (cur?.checksum !== sum) {
-        if (!dry) await upload("media", storage, buf, "text/plain; charset=utf-8"); // never served as a page
-        stats.uploadedPages++;
-      }
+      if (cur?.checksum !== sum || !cur?.has_html) stats.uploadedPages++;
       stats.pages++;
+      const file = `slide-${String(p.slide).padStart(2, "0")}.html`;
       items.push({
         language: p.language,
         kind: "html",
         slide_index: p.slide,
         file_name: file,
-        storage_path: storage,
+        storage_path: null,
+        html,
         mime_type: PAGE_MIME,
-        file_size: buf.length,
+        file_size: Buffer.byteLength(html, "utf8"),
         width: size.width,
         height: size.height,
         duration: null,
         checksum: sum,
-        metadata: { assets, source: relative(CONTENT, p.file).split("\\").join("/") },
+        metadata: {
+          files: assets,
+          fonts: assets.filter((id) => fonts.has(id)),
+          source: relative(CONTENT, p.file).split("\\").join("/"),
+        },
       });
     }
     const langs = [...new Set(items.map((i) => i.language))].join("+");
     const slot = (i) => `${i.language}|${i.kind}|${i.slide_index ?? 0}`;
     const before = new Map(existing.map((e) => [slot(e), e]));
-    const changed = items.filter((i) => before.get(slot(i))?.checksum !== i.checksum).length;
+    const changed = items.filter(
+      (i) =>
+        before.get(slot(i))?.checksum !== i.checksum || (i.html && !before.get(slot(i))?.has_html),
+    ).length;
     const slots = new Set(items.map(slot));
     // Rows in a slot this run fills are replaced in place; the rest go (old PNG/MP4 versions too,
     // unless --keep-files or the version is already live).
@@ -316,16 +345,28 @@ for (const id of ids) {
 
 if (!dry) {
   for (const brand of brands) {
+    // Storage copies of pages published before P8-T05
     const unused = await rpc("unused_html_assets", { p_brand_id: brand });
     for (const u of unused) await api(`/rest/v1/html_assets?id=eq.${u.id}`, { method: "DELETE" });
-    if (unused.length) console.log(`shared files no page uses: ${unused.length} removed`);
+    if (unused.length)
+      console.log(`old shared Storage files no page uses: ${unused.length} removed`);
+    // R2 page files: remove the object first; if R2 refuses, the record stays and is listed next time
+    const gone = await rpc("unused_page_files", { p_brand_id: brand });
+    for (const g of gone) {
+      const [row] = await api(`/rest/v1/files?id=eq.${g.id}&select=workspace_id`);
+      assertR2Key(row.workspace_id, g.r2_key);
+      await store.remove(g.r2_key);
+      await rpc("file_mark_removed", { p_file_id: g.id, p_status: "deleted" });
+    }
+    if (gone.length) console.log(`page files no page uses: ${gone.length} removed from R2`);
   }
   const purged = await purgeQueue();
   if (purged) console.log(`storage: ${purged} files removed`);
 }
 console.log(
   `${dry ? "[dry run] " : ""}${stats.pages} pages (${stats.uploadedPages} uploaded), ` +
-    `${stats.newAssets} new shared files (${(stats.newAssetBytes / 1e6).toFixed(1)} MB), ${stats.removed} old files removed` +
+    `${stats.newAssets} new page files on R2 (${(stats.newAssetBytes / 1e6).toFixed(1)} MB, ${stats.thumbs} small copies), ` +
+    `${stats.removed} old files removed` +
     (failed ? `; ${failed} posts skipped or failed` : ""),
 );
 process.exit(failed ? 1 : 0);

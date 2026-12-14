@@ -19,7 +19,7 @@ import { type ClientPost, useImportedMedia, usePostComments, useSignedUrls } fro
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 import { useWorkspace } from "@/lib/workspace";
-import { HtmlPage, isHtml } from "@/features/projects/HtmlPage";
+import { HtmlPage, isHtml, isStored } from "@/features/projects/HtmlPage";
 import { clientState, type ClientState } from "./calendar";
 import { shortTitle } from "./CalendarMonth";
 
@@ -106,7 +106,7 @@ function PostBody({ post, onDone }: { post: ClientPost; onDone: () => void }) {
 
   const groups = [...new Set(media.map((m) => m.language))].map((lang) => ({
     lang,
-    files: media.filter((m) => m.language === lang && (m.storage_path || m.live_url)),
+    files: media.filter((m) => m.language === lang && (isStored(m) || m.live_url)),
   }));
   // Open in the reader's language when the post has it.
   const group =
@@ -181,7 +181,7 @@ function PostBody({ post, onDone }: { post: ClientPost; onDone: () => void }) {
               <span className="text-sm text-muted-foreground">{t("common.loading")}</span>
             ) : isHtml(f) ? (
               <HtmlPage row={f} fill interactive />
-            ) : !f.storage_path && f.live_url ? (
+            ) : !isStored(f) && f.live_url ? (
               <a
                 href={f.live_url}
                 target="_blank"

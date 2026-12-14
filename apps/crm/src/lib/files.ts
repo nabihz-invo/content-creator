@@ -77,3 +77,18 @@ export async function fileUrl(id: string, download = false): Promise<string> {
 export function deleteFile(id: string) {
   return apiRequest<{ file: StoredFile }>(`/files/${id}`, { method: "DELETE" });
 }
+
+/**
+ * Links (1 hour) for many files at once, e.g. a post page's pictures (P8-T05). Files the caller
+ * may not see are left out. thumbs=true gives each file's small copy when it has one.
+ */
+export async function fileLinks(ids: string[], thumbs = false): Promise<Record<string, string>> {
+  const out: Record<string, string> = {};
+  for (let i = 0; i < ids.length; i += 500) {
+    const r = await apiRequest<{ links: Record<string, string> }>("/files/links", {
+      json: { ids: ids.slice(i, i + 500), thumbs },
+    });
+    Object.assign(out, r.links);
+  }
+  return out;
+}

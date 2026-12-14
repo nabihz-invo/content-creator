@@ -35,7 +35,7 @@ import { isThumbUrl, useImportedMedia, useSignedUrls, useThumbUrls } from "@/lib
 import { cn } from "@/lib/utils";
 import { useWorkspace } from "@/lib/workspace";
 import type { ContentProject, ImportedMediaRow } from "@/types/db";
-import { HtmlPage, isHtml } from "./HtmlPage";
+import { HtmlPage, isHtml, isStored } from "./HtmlPage";
 import { liveLinks } from "./ImportedContentCard";
 
 const mb = (bytes: number) => (bytes / 1e6).toFixed(1);
@@ -170,7 +170,7 @@ export function FinishedMedia({ project }: { project: ContentProject }) {
                 : undefined
             }
           >
-            {src || (isHtml(f) && f.storage_path) ? (
+            {src || (isHtml(f) && isStored(f)) ? (
               <button
                 type="button"
                 aria-label={t("finished.view", { file: f.file_name })}
@@ -205,7 +205,7 @@ export function FinishedMedia({ project }: { project: ContentProject }) {
                   <FileText className="mx-auto size-8 text-muted-foreground" />
                 )}
               </button>
-            ) : !f.storage_path && f.live_url ? (
+            ) : !isStored(f) && f.live_url ? (
               <a
                 href={f.live_url}
                 target="_blank"
@@ -408,7 +408,7 @@ export function MediaViewer({
           </DialogDescription>
         </DialogHeader>
         <div className="flex max-h-[70dvh] min-h-48 items-center justify-center overflow-hidden rounded-md bg-black/90">
-          {file && html && file.storage_path ? (
+          {file && html && isStored(file) ? (
             <div className="h-[70dvh] w-full p-2">
               <HtmlPage key={file.id} row={file} fill interactive />
             </div>

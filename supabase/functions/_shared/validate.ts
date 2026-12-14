@@ -21,6 +21,7 @@ import publishDate from "./vendor/schemas/api/publish-date.request.schema.json" 
 import addClient from "./vendor/schemas/api/add-client.request.schema.json" with { type: "json" };
 import addMember from "./vendor/schemas/api/add-member.request.schema.json" with { type: "json" };
 import fileUpload from "./vendor/schemas/api/file-upload.request.schema.json" with { type: "json" };
+import fileLinks from "./vendor/schemas/api/file-links.request.schema.json" with { type: "json" };
 import declineIdea from "./vendor/schemas/api/decline-idea.request.schema.json" with { type: "json" };
 import stepReview from "./vendor/schemas/api/step-review.request.schema.json" with { type: "json" };
 
@@ -55,6 +56,7 @@ const schemas = {
   addClient,
   addMember,
   fileUpload,
+  fileLinks,
   stepReview,
 } as const;
 export type SchemaName = keyof typeof schemas;

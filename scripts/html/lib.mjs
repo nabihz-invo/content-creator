@@ -5,8 +5,10 @@
  * kit (/assets/…, /studio/…). bundlePage() turns it into one self-contained HTML file:
  *   - <link rel="stylesheet" href="/…"> and <script src="/…"> are inlined (CSS url()s made absolute);
  *   - every other /assets/… or /studio/… reference (images, fonts, backgrounds, audio) becomes a token
- *     @@asset:<brand-assets path>@@ pointing at one shared copy of that file in storage.
- * The CRM and the local renderer swap the tokens for signed URLs (resolveTokens).
+ *     pointing at one shared copy of that file: @@file:<file id>@@ for a page file on R2 (P8-T05), or
+ *     @@asset:<brand-assets path>@@ in pages published before that (Storage, P5-T25).
+ * The CRM and the local renderer swap the tokens for links or the file's bytes (resolveTokens,
+ * resolveFileTokens).
  */
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
@@ -26,6 +28,9 @@ if (!URL_ || !KEY) {
 export const H = { apikey: KEY, Authorization: `Bearer ${KEY}` };
 
 export const TOKEN = /@@asset:([^@\s"'()<>]+)@@/g;
+export const FILE_TOKEN = /@@file:([0-9a-f-]{36})@@/g;
+export const fileToken = (id) => `@@file:${id}@@`;
+export const assetToken = (path) => `@@asset:${path}@@`;
 export const PAGE_MIME = "text/html";
 
 export const MIME = {
@@ -126,6 +131,18 @@ export function resolveTokens(html, urls) {
 }
 
 export const tokenPaths = (html) => [...new Set([...html.matchAll(TOKEN)].map((m) => m[1]))];
+
+/** The R2 page files a page points at (P8-T05). */
+export const fileTokenIds = (html) => [...new Set([...html.matchAll(FILE_TOKEN)].map((m) => m[1]))];
+
+/** Swaps @@file:<id>@@ tokens for URLs or data URLs. Throws if a token has none. */
+export function resolveFileTokens(html, urls) {
+  return html.replace(FILE_TOKEN, (_, id) => {
+    const u = urls[id];
+    if (!u) throw new Error(`no file for ${id}`);
+    return u;
+  });
+}
 
 /** Removes the files queued by deleted / replaced rows (same job as the API's purgeStorage). */
 export async function purgeQueue() {
@@ -246,10 +263,11 @@ const CSP =
 
 /**
  * Inlines the page's stylesheets and scripts and replaces every remaining kit reference by a token.
- * resolveAsset(rootPath, buf) must return the brand-assets storage path of that file.
- * Returns { html, assets: [storage paths], files: [{ rootPath, buf }] }.
+ * resolveAsset(rootPath, buf) returns what the file is stored as: an R2 file id (token = fileToken,
+ * the default since P8-T05) or a brand-assets storage path (token = assetToken).
+ * Returns { html, assets: [ids or paths], size }.
  */
-export async function bundlePage(file, resolveAsset) {
+export async function bundlePage(file, resolveAsset, token = fileToken) {
   const missing = new Set();
   let html = absoluteRefs(readFileSync(file, "utf8"), file);
   html = html.replace(/<link\b[^>]*rel=["']stylesheet["'][^>]*>/gi, (tag) => {
@@ -276,7 +294,7 @@ export async function bundlePage(file, resolveAsset) {
     if (buf) map[ref] = await resolveAsset(ref, buf);
   }
   if (missing.size) throw new Error(`missing files: ${[...missing].join(", ")}`);
-  html = html.replace(ROOT_REF, (ref) => `@@asset:${map[ref]}@@`);
+  html = html.replace(ROOT_REF, (ref) => token(map[ref]));
   html = html.replace(
     /<head>/i,
     `<head><meta http-equiv="Content-Security-Policy" content="${CSP}">`,
