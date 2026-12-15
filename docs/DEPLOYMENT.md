@@ -132,6 +132,28 @@ screens under `<brand>/files/` (only changed files, checked by sha256, through t
 `content/clients/` is git-ignored: customer files stay on this PC and in the nightly backup (P8-T27).
 The ElevenLabs key is never written to disk; the agent asks for it with `company_secret()`.
 
+### Nightly backup of the company folders (P8-T27)
+
+`content/clients/` exists only on this PC, so the agent tick backs it up to R2 once a night
+(between 01:00 and 06:00, or at the next tick when the last backup is older than 36 hours), and only
+when a company's folder changed. Each company's folder is packed into `.tar.gz` parts of up to
+55 MB (the backup cap is 60 MB) and saved as `backup` files of that company: never shown in the CRM,
+not counted in the company's plan storage, but counted in the 9 GB bucket guard. The newest 3 sets
+are kept per company. A single file above 55 MB is left out and logged (delivered videos are capped
+at 60 MB and also kept as delivery files for 90 days).
+
+```bash
+node --env-file=workers/.env scripts/backup/backup.mjs run [--company <slug>] [--force] [--dry-run]
+node --env-file=workers/.env scripts/backup/backup.mjs list <slug>
+node --env-file=workers/.env scripts/backup/backup.mjs restore <slug> --out <new folder> [--set <stamp>]
+node --env-file=workers/.env scripts/backup/backup.mjs verify <slug> <restored folder>
+```
+
+To restore after losing the PC: clone the repo, set `workers/.env`, then `restore` each company into
+a new folder, check it, and move it to `content/clients/<slug>/`. `restore` checks every part's
+sha256 and refuses entries outside the folder; it never writes into the live company folder.
+Needs `tar` (built into macOS and Windows 10 and later).
+
 ## 7. Importing an existing content plan
 
 ```bash

@@ -9,8 +9,9 @@
  *   4. only when there is work, and no other computer's session is still running, starts
  *      `claude -p "/process-queue"` headless with the skill's tools, stopped after --max-minutes;
  *   5. records how the session ended. Everything goes to logs/agent/<date>.log.
- *   Every tick also delivers approved company posts (scripts/agent/deliver.mjs, P8-T26) and sends
- *   the emails that are due (scripts/email/send.mjs, P8-T22).
+ *   Every tick also delivers approved company posts (scripts/agent/deliver.mjs, P8-T26), sends
+ *   the emails that are due (scripts/email/send.mjs, P8-T22) and, once a night, backs up the company
+ *   folders to R2 (scripts/backup/backup.mjs, P8-T27).
  *
  *   node --env-file=workers/.env scripts/agent/tick.mjs [--dry-run] [--max-minutes 120]
  *
@@ -29,6 +30,7 @@ import {
 } from "node:fs";
 import { homedir, hostname } from "node:os";
 import { join } from "node:path";
+import { runBackups } from "../backup/backup.mjs";
 import { sendEmails } from "../email/send.mjs";
 import { runDeliveries } from "./deliver.mjs";
 import { api, REPO, rpc } from "../html/lib.mjs";
@@ -143,6 +145,8 @@ try {
   log(`${waiting} open request(s): ${note}${DRY && claude ? ` (${claude})` : ""}`);
   // Emails (P8-T22): queue what is due and send it; a mail problem never stops the tick.
   await sendEmails({ dryRun: DRY, log }).catch((e) => log(`emails failed: ${e.message}`));
+  // Backup (P8-T27): content/clients/ to R2 between 01:00 and 06:00, only what changed.
+  await runBackups({ scheduled: true, dryRun: DRY, log }).catch((e) => log(`backup failed: ${e.message}`));
   if (!start) process.exit(0);
 
   // 4. The session.
