@@ -14,6 +14,12 @@ Template:
 
 ---
 
+## 2026-12-15 — P8-T28 (Aiphin part) Aiphin as its own company — done
+- Agent/branch: local Claude Code (main), live project
+- Changes (live data, no code): the owner created the company "AIphin" (internal unlimited plan) and its admin login; set active; brand "Aiphin" (EN + AR, main EN) with the old brand's full settings (palette, typography, voice, claims, CTA, audiences, products, logo rules); profile phone and about filled; 33 logo PNGs + 2 primary SVG wordmarks (code LOGO) and 7 fonts (code FONT) uploaded to R2 as brand files from `content/brands/aiphin/assets/brand/`; 17 pictures (PR-01…12 → IMG-01…12, SC-01…05 → IMG-13…17; 7 of them downloaded once from Storage, the rest local) as approved brand-library entries with the old titles and prompts; setup marked finished; kit mirrored to `content/clients/aiphin/` (42 files). Old content removed as the owner asked: 24 imported posts discarded through `discard_imported_post` (reason recorded; 76 files), 17 library items and 29 other brand files deleted, old brand archived; their Storage objects are in the deletion queue.
+- Verification: the new company reads active, onboarded, 1 brand, 42 brand files, 17 approved library entries; the old brand has 0 open posts, 0 files, 0 brand files.
+- Notes: the Storage deletion queue holds 2,437 entries (most from before), so it isn't being emptied while Storage work is on hold. Stacko content is unchanged.
+
 ## 2026-12-16 — P8-T29 Tests and CI — done
 - Agent/branch: local Claude Code (main)
 - Changes: `scripts/e2e/company-smoke.mjs` (platform admin in the browser: new plan, new company, set active, brand, assign the plan, record the payment, add the company's admin login; company admin: usage card, sent away from `/admin`, admin RPC refused, two ideas added, the third refused by the idea cap with the friendly message, calendar and library open; an internal team member sees "platform admin only" on `/admin`; fails on unexpected console errors). `scripts/checks/no-storage.mjs`: fails on any Supabase Storage call outside 14 listed legacy files (internal Stacko screens and scripts, waiting for P8-T06, which is on hold). CI: script tests (`company-scope`, emails, backup), the Storage check and the company smoke added; the pgTAP isolation suite (`28`) already runs in `db.sh test`. `package.json`: `test:scripts`, `check:storage`, `e2e:company`, `verify` runs both.
