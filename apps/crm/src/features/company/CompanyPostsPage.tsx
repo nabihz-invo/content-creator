@@ -9,6 +9,7 @@ import { useWorkspace } from "@/lib/workspace";
 import { useCompanyPosts } from "./queries";
 import { useCompanyProfile } from "./setup/setup-data";
 import { StepTracker } from "./StepTracker";
+import { IdeaActions } from "./ideas/IdeaActions";
 import { UsageCard } from "./UsageCard";
 import { type CompanyPost, plainTitle, statusKey, type StepState } from "./steps";
 
@@ -37,6 +38,7 @@ export function CompanyPostsPage() {
     <div className="flex flex-col gap-6">
       <PageHeader title={t("company.posts.title")} subtitle={t("company.posts.description")} />
       <UsageCard workspaceId={workspaceId} />
+      <IdeaActions />
       {needsSetup && (
         <Link
           to="/setup"

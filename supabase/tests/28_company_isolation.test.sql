@@ -240,7 +240,7 @@ select is((select array_agg(p.proname::text order by p.proname::text collate "C"
         'admin_remove_member', 'admin_renew_subscription', 'admin_save_brand', 'admin_save_plan', 'admin_set_brand_archived', 'admin_set_company_status',
         'admin_set_member', 'admin_set_overrides', 'admin_storage_usage', 'admin_subscriptions', 'admin_update_company',
         'admin_void_payment', 'agent_request_cancel', 'agent_request_comment', 'agent_request_create', 'attach_library_file', 'brand_asset_attach', 'brand_asset_retire', 'brand_asset_review', 'brand_asset_save', 'client_posts', 'client_visible',
-        'company_clear_secret', 'company_finish_onboarding', 'company_save_brand_kit', 'company_secret_status',
+        'company_add_idea', 'company_clear_secret', 'company_finish_onboarding', 'company_save_brand_kit', 'company_secret_status',
         'company_set_secret', 'company_update_profile', 'company_usage',
         'delete_library_file', 'delete_library_item', 'discard_categories',
         'inbox_stage', 'inbox_stage_counts', 'job_backoff', 'list_workspace_members', 'month_plan_item_review', 'month_plan_review',
