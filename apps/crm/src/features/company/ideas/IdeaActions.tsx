@@ -66,7 +66,11 @@ export function IdeaActions() {
         </Button>
       </div>
       {(requests.data ?? []).map((r) => (
-        <p key={r.id} className="flex items-center gap-2 text-sm text-muted-foreground" data-testid="idea-request">
+        <p
+          key={r.id}
+          className="flex items-center gap-2 text-sm text-muted-foreground"
+          data-testid="idea-request"
+        >
           <Lightbulb className="size-4 text-primary" />
           <span dir="auto">
             {t("ideas.onTheWay", { n: r.payload.count ?? 5, topic: r.payload.topic ?? "" })}
@@ -154,17 +158,33 @@ function AddIdeaDialog({ onClose }: { onClose: () => void }) {
           <BrandField value={brand || first} onChange={setBrand} />
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="idea-title">{t("ideas.title")}</Label>
-            <Input id="idea-title" value={title} maxLength={120} dir="auto" onChange={(e) => setTitle(e.target.value)} />
+            <Input
+              id="idea-title"
+              value={title}
+              maxLength={120}
+              dir="auto"
+              onChange={(e) => setTitle(e.target.value)}
+            />
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="idea-text">{t("ideas.idea")}</Label>
-            <Textarea id="idea-text" value={idea} maxLength={4000} dir="auto" onChange={(e) => setIdea(e.target.value)}
-              placeholder={t("ideas.ideaPlaceholder")} />
+            <Textarea
+              id="idea-text"
+              value={idea}
+              maxLength={4000}
+              dir="auto"
+              onChange={(e) => setIdea(e.target.value)}
+              placeholder={t("ideas.ideaPlaceholder")}
+            />
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="idea-format">{t("ideas.format")}</Label>
-              <NativeSelect id="idea-format" value={format} onChange={(e) => setFormat(e.target.value as (typeof FORMATS)[number])}>
+              <NativeSelect
+                id="idea-format"
+                value={format}
+                onChange={(e) => setFormat(e.target.value as (typeof FORMATS)[number])}
+              >
                 {FORMATS.map((f) => (
                   <option key={f} value={f}>
                     {t(`admin.format.${f}` as MessageKey)}
@@ -174,7 +194,11 @@ function AddIdeaDialog({ onClose }: { onClose: () => void }) {
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="idea-lang">{t("ideas.language")}</Label>
-              <NativeSelect id="idea-lang" value={language} onChange={(e) => setLanguage(e.target.value)}>
+              <NativeSelect
+                id="idea-lang"
+                value={language}
+                onChange={(e) => setLanguage(e.target.value)}
+              >
                 <option value="">{t("ideas.lang.both")}</option>
                 <option value="en">{t("delivered.lang.en")}</option>
                 <option value="ar">{t("delivered.lang.ar")}</option>
@@ -182,19 +206,34 @@ function AddIdeaDialog({ onClose }: { onClose: () => void }) {
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="idea-date">{t("ideas.date")}</Label>
-              <Input id="idea-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+              <Input
+                id="idea-date"
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+              />
             </div>
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="idea-notes">{t("ideas.form.notes")}</Label>
-            <Textarea id="idea-notes" value={notes} maxLength={2000} dir="auto" onChange={(e) => setNotes(e.target.value)} />
+            <Textarea
+              id="idea-notes"
+              value={notes}
+              maxLength={2000}
+              dir="auto"
+              onChange={(e) => setNotes(e.target.value)}
+            />
           </div>
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>
             {t("ideas.cancel")}
           </Button>
-          <Button onClick={() => save.mutate()} disabled={!ready || save.isPending} data-testid="idea-save">
+          <Button
+            onClick={() => save.mutate()}
+            disabled={!ready || save.isPending}
+            data-testid="idea-save"
+          >
             {save.isPending && <Loader2 className="animate-spin" />}
             {t("ideas.save")}
           </Button>
@@ -213,7 +252,8 @@ function AskIdeasDialog({ onClose }: { onClose: () => void }) {
   const [topic, setTopic] = useState("");
   const usage = useCompanyUsage(workspaceId).data;
   // Never offer more ideas than the plan has left this month (the server refuses them anyway).
-  const max = usage && !usage.unlimited && usage.ideas ? Math.max(1, Math.min(30, usage.ideas.left)) : 30;
+  const max =
+    usage && !usage.unlimited && usage.ideas ? Math.max(1, Math.min(30, usage.ideas.left)) : 30;
   const [picked, setCount] = useState(5);
   const count = Math.min(picked, max);
   const [formats, setFormats] = useState<string[]>([]);
@@ -235,7 +275,8 @@ function AskIdeasDialog({ onClose }: { onClose: () => void }) {
     },
     onError: (e) => toast.error(friendlyError(e, locale)),
   });
-  const toggle = (f: string) => setFormats((x) => (x.includes(f) ? x.filter((y) => y !== f) : [...x, f]));
+  const toggle = (f: string) =>
+    setFormats((x) => (x.includes(f) ? x.filter((y) => y !== f) : [...x, f]));
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
@@ -247,20 +288,39 @@ function AskIdeasDialog({ onClose }: { onClose: () => void }) {
           <BrandField value={brand || first} onChange={setBrand} />
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="ask-topic">{t("ideas.topic")}</Label>
-            <Input id="ask-topic" value={topic} maxLength={300} dir="auto" onChange={(e) => setTopic(e.target.value)}
-              placeholder={t("ideas.topicPlaceholder")} />
+            <Input
+              id="ask-topic"
+              value={topic}
+              maxLength={300}
+              dir="auto"
+              onChange={(e) => setTopic(e.target.value)}
+              placeholder={t("ideas.topicPlaceholder")}
+            />
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="ask-count">{t("ideas.form.count")}</Label>
-            <Input id="ask-count" type="number" min={1} max={max} value={count} className="w-24"
-              onChange={(e) => setCount(Math.max(1, Math.min(max, Number(e.target.value) || 1)))} />
+            <Input
+              id="ask-count"
+              type="number"
+              min={1}
+              max={max}
+              value={count}
+              className="w-24"
+              onChange={(e) => setCount(Math.max(1, Math.min(max, Number(e.target.value) || 1)))}
+            />
           </div>
           <fieldset className="flex flex-col gap-1.5">
             <legend className="text-sm font-medium">{t("ideas.formats")}</legend>
             <div className="flex flex-wrap gap-2">
               {FORMATS.map((f) => (
-                <Button key={f} type="button" size="sm" variant={formats.includes(f) ? "secondary" : "outline"}
-                  aria-pressed={formats.includes(f)} onClick={() => toggle(f)}>
+                <Button
+                  key={f}
+                  type="button"
+                  size="sm"
+                  variant={formats.includes(f) ? "secondary" : "outline"}
+                  aria-pressed={formats.includes(f)}
+                  onClick={() => toggle(f)}
+                >
                   {t(`admin.format.${f}` as MessageKey)}
                 </Button>
               ))}
@@ -268,14 +328,24 @@ function AskIdeasDialog({ onClose }: { onClose: () => void }) {
           </fieldset>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="ask-notes">{t("ideas.form.notes")}</Label>
-            <Textarea id="ask-notes" value={notes} maxLength={2000} dir="auto" onChange={(e) => setNotes(e.target.value)} />
+            <Textarea
+              id="ask-notes"
+              value={notes}
+              maxLength={2000}
+              dir="auto"
+              onChange={(e) => setNotes(e.target.value)}
+            />
           </div>
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>
             {t("ideas.cancel")}
           </Button>
-          <Button onClick={() => ask.mutate()} disabled={topic.trim().length < 3 || ask.isPending} data-testid="ask-send">
+          <Button
+            onClick={() => ask.mutate()}
+            disabled={topic.trim().length < 3 || ask.isPending}
+            data-testid="ask-send"
+          >
             {ask.isPending && <Loader2 className="animate-spin" />}
             {t("ideas.form.send")}
           </Button>

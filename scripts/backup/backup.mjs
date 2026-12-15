@@ -59,7 +59,11 @@ export function listFiles(root) {
       if (st.isSymbolicLink()) continue;
       if (st.isDirectory()) walk(abs);
       else if (st.isFile())
-        out.push({ path: relative(root, abs).split(sep).join("/"), size: st.size, mtime: Math.floor(st.mtimeMs) });
+        out.push({
+          path: relative(root, abs).split(sep).join("/"),
+          size: st.size,
+          mtime: Math.floor(st.mtimeMs),
+        });
     }
   };
   if (existsSync(root)) walk(root);
@@ -69,7 +73,8 @@ export function listFiles(root) {
 /** Changes when a file is added, removed, resized or touched. */
 export function manifestHash(files) {
   const h = createHash("sha256");
-  for (const f of [...files].sort((a, b) => (a.path < b.path ? -1 : 1))) h.update(`${f.path}\0${f.size}\0${f.mtime}\n`);
+  for (const f of [...files].sort((a, b) => (a.path < b.path ? -1 : 1)))
+    h.update(`${f.path}\0${f.size}\0${f.mtime}\n`);
   return h.digest("hex");
 }
 
@@ -99,13 +104,19 @@ export function planParts(files, cap = PART_CAP) {
 /** A tar listing is safe when no entry is absolute or climbs out with "..". */
 export function unsafeEntries(names) {
   return names.filter(
-    (n) => n.startsWith("/") || n.startsWith("\\") || /^[a-zA-Z]:/.test(n) || n.split(/[\\/]/).includes(".."),
+    (n) =>
+      n.startsWith("/") ||
+      n.startsWith("\\") ||
+      /^[a-zA-Z]:/.test(n) ||
+      n.split(/[\\/]/).includes(".."),
   );
 }
 
 export function parseName(name) {
   const m = NAME.exec(name);
-  return m ? { stamp: m[1], hash: m[2], set: `${m[1]}-${m[2]}`, n: Number(m[3]), of: Number(m[4]) } : null;
+  return m
+    ? { stamp: m[1], hash: m[2], set: `${m[1]}-${m[2]}`, n: Number(m[3]), of: Number(m[4]) }
+    : null;
 }
 
 /** Backup sets from file rows, newest first; `complete` when every part is ready. */
@@ -114,14 +125,27 @@ export function groupSets(rows) {
   for (const r of rows) {
     const p = parseName(r.file_name);
     if (!p) continue;
-    const s = sets.get(p.set) ?? { set: p.set, stamp: p.stamp, hash: p.hash, of: p.of, files: [], created_at: r.created_at };
+    const s = sets.get(p.set) ?? {
+      set: p.set,
+      stamp: p.stamp,
+      hash: p.hash,
+      of: p.of,
+      files: [],
+      created_at: r.created_at,
+    };
     s.files.push({ ...r, n: p.n });
     if (Date.parse(r.created_at) > Date.parse(s.created_at)) s.created_at = r.created_at;
     sets.set(p.set, s);
   }
   return [...sets.values()]
-    .map((s) => ({ ...s, files: s.files.sort((a, b) => a.n - b.n), complete: s.files.length === s.of && s.files.every((f) => f.status === "ready") }))
-    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at) || (a.set < b.set ? 1 : -1));
+    .map((s) => ({
+      ...s,
+      files: s.files.sort((a, b) => a.n - b.n),
+      complete: s.files.length === s.of && s.files.every((f) => f.status === "ready"),
+    }))
+    .sort(
+      (a, b) => Date.parse(b.created_at) - Date.parse(a.created_at) || (a.set < b.set ? 1 : -1),
+    );
 }
 
 /** Whether the scheduled run should back up now. */
@@ -133,9 +157,14 @@ export function isDue(lastAt, now = new Date()) {
 }
 
 function tar(args, env = {}) {
-  const r = spawnSync("tar", args, { encoding: "utf8", env: { ...process.env, COPYFILE_DISABLE: "1", ...env }, maxBuffer: 64 * 1024 * 1024 });
+  const r = spawnSync("tar", args, {
+    encoding: "utf8",
+    env: { ...process.env, COPYFILE_DISABLE: "1", ...env },
+    maxBuffer: 64 * 1024 * 1024,
+  });
   if (r.error) throw new Error(`tar: ${r.error.message}`);
-  if (r.status !== 0) throw new Error(`tar ${args[0]} failed: ${(r.stderr || "").trim().slice(0, 400)}`);
+  if (r.status !== 0)
+    throw new Error(`tar ${args[0]} failed: ${(r.stderr || "").trim().slice(0, 400)}`);
   return r.stdout;
 }
 
@@ -145,10 +174,18 @@ function tar(args, env = {}) {
 const URL_ = process.env.SUPABASE_URL;
 const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 async function rest(path, { method = "GET", body } = {}) {
-  if (!URL_ || !KEY) throw new Error("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required (use --env-file=workers/.env)");
+  if (!URL_ || !KEY)
+    throw new Error(
+      "SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required (use --env-file=workers/.env)",
+    );
   const res = await fetch(`${URL_}/rest/v1/${path}`, {
     method,
-    headers: { apikey: KEY, authorization: `Bearer ${KEY}`, "content-type": "application/json", accept: "application/json" },
+    headers: {
+      apikey: KEY,
+      authorization: `Bearer ${KEY}`,
+      "content-type": "application/json",
+      accept: "application/json",
+    },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const text = await res.text();
@@ -181,7 +218,10 @@ async function removeFile(f) {
 }
 
 /** Backs up one company folder. Returns a one-line summary. */
-export async function backupCompany(slug, { force = false, scheduled = false, dryRun = false, log = console.log } = {}) {
+export async function backupCompany(
+  slug,
+  { force = false, scheduled = false, dryRun = false, log = console.log } = {},
+) {
   const w = await companyBySlug(slug);
   if (!w) return `${slug}: no company with this slug (skipped)`;
   const root = companyRoot(slug, CONTENT_DIR);
@@ -195,9 +235,11 @@ export async function backupCompany(slug, { force = false, scheduled = false, dr
   if (!force && last?.hash === hash) return `${slug}: unchanged since ${last.set}`;
 
   const { parts, tooBig } = planParts(files);
-  for (const f of tooBig) log(`backup ${slug}: ${f.path} is ${mb(f.size)}, above a part's size; not in the backup`);
+  for (const f of tooBig)
+    log(`backup ${slug}: ${f.path} is ${mb(f.size)}, above a part's size; not in the backup`);
   const total = files.reduce((n, f) => n + f.size, 0);
-  if (dryRun) return `${slug}: would back up ${files.length} file(s), ${mb(total)} in ${parts.length} part(s)`;
+  if (dryRun)
+    return `${slug}: would back up ${files.length} file(s), ${mb(total)} in ${parts.length} part(s)`;
 
   const now = new Date();
   const stamp = now.toISOString().slice(0, 19).replace(/[-:]/g, "").replace("T", "-");
@@ -212,14 +254,30 @@ export async function backupCompany(slug, { force = false, scheduled = false, dr
       writeFileSync(list, parts[i].map((f) => f.path).join("\n") + "\n");
       tar(["-czf", out, "-C", root, "-T", list]);
       const buf = readFileSync(out);
-      if (buf.length > FILE_CAP) throw new Error(`${name} is ${mb(buf.length)}, above the 60 MB cap`);
+      if (buf.length > FILE_CAP)
+        throw new Error(`${name} is ${mb(buf.length)}, above the 60 MB cap`);
       const f = await rpc("file_request_upload", {
-        p_actor: null, p_workspace_id: w.id, p_kind: "backup", p_file_name: name, p_mime_type: "application/gzip",
-        p_size: buf.length, p_brand_id: null, p_project_id: null, p_code: null, p_language: null, p_checksum: sha256(buf),
+        p_actor: null,
+        p_workspace_id: w.id,
+        p_kind: "backup",
+        p_file_name: name,
+        p_mime_type: "application/gzip",
+        p_size: buf.length,
+        p_brand_id: null,
+        p_project_id: null,
+        p_code: null,
+        p_language: null,
+        p_checksum: sha256(buf),
       });
       assertR2Key(w.id, f.r2_key); // company guard (P8-T08)
       await r2().put(f.r2_key, buf, "application/gzip");
-      made.push(await rpc("file_mark_ready", { p_actor: null, p_file_id: f.id, p_actual_size: await r2().size(f.r2_key) }));
+      made.push(
+        await rpc("file_mark_ready", {
+          p_actor: null,
+          p_file_id: f.id,
+          p_actual_size: await r2().size(f.r2_key),
+        }),
+      );
       rmSync(out, { force: true });
     }
   } catch (e) {
@@ -233,9 +291,19 @@ export async function backupCompany(slug, { force = false, scheduled = false, dr
   // Keep the newest KEEP_SETS complete sets; older sets (complete or left half-made) are removed.
   const current = `${stamp}-${hash}`;
   const after = groupSets(await backupRows(w.id));
-  const keep = new Set(after.filter((s) => s.complete).slice(0, KEEP_SETS).map((s) => s.set));
+  const keep = new Set(
+    after
+      .filter((s) => s.complete)
+      .slice(0, KEEP_SETS)
+      .map((s) => s.set),
+  );
   let removed = 0;
-  for (const s of after.filter((s) => !keep.has(s.set) && s.set !== current && Date.parse(s.created_at) < Date.parse(made[0].created_at))) {
+  for (const s of after.filter(
+    (s) =>
+      !keep.has(s.set) &&
+      s.set !== current &&
+      Date.parse(s.created_at) < Date.parse(made[0].created_at),
+  )) {
     for (const f of s.files) {
       await removeFile(f);
       removed++;
@@ -246,12 +314,20 @@ export async function backupCompany(slug, { force = false, scheduled = false, dr
 }
 
 /** Every company folder under content/clients/. Errors are logged per company; the rest go on. */
-export async function runBackups({ company = null, force = false, scheduled = false, dryRun = false, log = console.log } = {}) {
+export async function runBackups({
+  company = null,
+  force = false,
+  scheduled = false,
+  dryRun = false,
+  log = console.log,
+} = {}) {
   const clients = join(CONTENT_DIR, "clients");
   if (!existsSync(clients)) return [];
   const slugs = company
     ? [company]
-    : readdirSync(clients).filter((d) => !d.startsWith(".") && lstatSync(join(clients, d)).isDirectory());
+    : readdirSync(clients).filter(
+        (d) => !d.startsWith(".") && lstatSync(join(clients, d)).isDirectory(),
+      );
   const out = [];
   for (const slug of slugs) {
     try {
@@ -270,7 +346,8 @@ export async function runBackups({ company = null, force = false, scheduled = fa
 export async function restore(slug, outDir, { set = null, log = console.log } = {}) {
   const w = await companyBySlug(slug);
   if (!w) throw new Error(`no company with slug "${slug}"`);
-  if (existsSync(outDir) && readdirSync(outDir).length) throw new Error(`${outDir} is not empty; restore into a new folder`);
+  if (existsSync(outDir) && readdirSync(outDir).length)
+    throw new Error(`${outDir} is not empty; restore into a new folder`);
   const live = companyRoot(slug, CONTENT_DIR);
   const target = resolve(outDir);
   if (target === live || target.startsWith(live + sep) || live.startsWith(target + sep))
@@ -286,12 +363,14 @@ export async function restore(slug, outDir, { set = null, log = console.log } = 
       const row = await rpc("file_for_download", { p_actor: null, p_file_id: f.id });
       assertR2Key(w.id, row.r2_key);
       const buf = Buffer.from(await r2().get(row.r2_key));
-      if (row.checksum && sha256(buf) !== row.checksum) throw new Error(`${f.file_name}: checksum does not match`);
+      if (row.checksum && sha256(buf) !== row.checksum)
+        throw new Error(`${f.file_name}: checksum does not match`);
       const part = join(work, f.file_name);
       writeFileSync(part, buf);
       const names = tar(["-tzf", part]).split(/\r?\n/).filter(Boolean);
       const bad = unsafeEntries(names);
-      if (bad.length) throw new Error(`${f.file_name}: unsafe entries (${bad.slice(0, 3).join(", ")})`);
+      if (bad.length)
+        throw new Error(`${f.file_name}: unsafe entries (${bad.slice(0, 3).join(", ")})`);
       tar(["-xzf", part, "-C", outDir]);
       count += names.filter((n) => !n.endsWith("/")).length;
       log(`restored ${f.file_name} (${names.length} entries)`);
@@ -309,7 +388,9 @@ export function compareFolders(live, restored) {
   const b = new Map(listFiles(restored).map((f) => [f.path, f]));
   const missing = [...a.keys()].filter((p) => !b.has(p));
   const extra = [...b.keys()].filter((p) => !a.has(p));
-  const differ = [...a.keys()].filter((p) => b.has(p) && (a.get(p).size !== b.get(p).size || hashOf(live, p) !== hashOf(restored, p)));
+  const differ = [...a.keys()].filter(
+    (p) => b.has(p) && (a.get(p).size !== b.get(p).size || hashOf(live, p) !== hashOf(restored, p)),
+  );
   return { same: [...a.keys()].length - missing.length - differ.length, missing, extra, differ };
 }
 
@@ -322,23 +403,33 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const cmd = argv[0];
   try {
     if (cmd === "run") {
-      const lines = await runBackups({ company: opt("company"), force: argv.includes("--force"), dryRun: argv.includes("--dry-run"), log: () => {} });
+      const lines = await runBackups({
+        company: opt("company"),
+        force: argv.includes("--force"),
+        dryRun: argv.includes("--dry-run"),
+        log: () => {},
+      });
       for (const l of lines) console.log(l);
       if (lines.some((l) => l.includes("failed:"))) process.exit(1);
     } else if (cmd === "list") {
       const w = await companyBySlug(argv[1]);
       if (!w) throw new Error(`no company with slug "${argv[1]}"`);
       for (const s of groupSets(await backupRows(w.id)))
-        console.log(`${s.set}  ${s.files.length}/${s.of} part(s)  ${mb(s.files.reduce((n, f) => n + Number(f.size_bytes), 0))}  ${s.complete ? "complete" : "INCOMPLETE"}  ${s.created_at.slice(0, 16)}`);
+        console.log(
+          `${s.set}  ${s.files.length}/${s.of} part(s)  ${mb(s.files.reduce((n, f) => n + Number(f.size_bytes), 0))}  ${s.complete ? "complete" : "INCOMPLETE"}  ${s.created_at.slice(0, 16)}`,
+        );
     } else if (cmd === "restore") {
       const out = opt("out");
-      if (!argv[1] || !out) throw new Error("usage: restore <slug> --out <empty dir> [--set <stamp-hash>]");
+      if (!argv[1] || !out)
+        throw new Error("usage: restore <slug> --out <empty dir> [--set <stamp-hash>]");
       const r = await restore(argv[1], out, { set: opt("set") });
       console.log(`restored set ${r.set}: ${r.files} file(s) into ${out}`);
     } else if (cmd === "verify") {
       if (!argv[1] || !argv[2]) throw new Error("usage: verify <slug> <restored dir>");
       const c = compareFolders(companyRoot(argv[1], CONTENT_DIR), argv[2]);
-      console.log(`${c.same} file(s) the same; ${c.missing.length} missing, ${c.differ.length} different, ${c.extra.length} extra`);
+      console.log(
+        `${c.same} file(s) the same; ${c.missing.length} missing, ${c.differ.length} different, ${c.extra.length} extra`,
+      );
       for (const p of c.missing.slice(0, 20)) console.log(`  missing   ${p}`);
       for (const p of c.differ.slice(0, 20)) console.log(`  different ${p}`);
       for (const p of c.extra.slice(0, 20)) console.log(`  extra     ${p}`);

@@ -3,7 +3,16 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { compareFolders, groupSets, isDue, listFiles, manifestHash, parseName, planParts, unsafeEntries } from "./backup.mjs";
+import {
+  compareFolders,
+  groupSets,
+  isDue,
+  listFiles,
+  manifestHash,
+  parseName,
+  planParts,
+  unsafeEntries,
+} from "./backup.mjs";
 
 test("parts stay under the cap, in path order; oversized files are left out", () => {
   const files = [
@@ -13,14 +22,32 @@ test("parts stay under the cap, in path order; oversized files are left out", ()
     { path: "b/3.txt", size: 25 },
   ];
   const { parts, tooBig } = planParts(files, 60);
-  assert.deepEqual(parts.map((p) => p.map((f) => f.path)), [["a/1.png"], ["b/2.mp4"], ["b/3.txt"]].map((x) => x));
+  assert.deepEqual(
+    parts.map((p) => p.map((f) => f.path)),
+    [["a/1.png"], ["b/2.mp4"], ["b/3.txt"]].map((x) => x),
+  );
   assert.ok(parts.every((p) => p.reduce((n, f) => n + f.size, 0) <= 60));
-  assert.deepEqual(tooBig.map((f) => f.path), ["c/big.mov"]);
-  assert.equal(planParts([{ path: "x", size: 10 }, { path: "y", size: 10 }], 60).parts.length, 1);
+  assert.deepEqual(
+    tooBig.map((f) => f.path),
+    ["c/big.mov"],
+  );
+  assert.equal(
+    planParts(
+      [
+        { path: "x", size: 10 },
+        { path: "y", size: 10 },
+      ],
+      60,
+    ).parts.length,
+    1,
+  );
 });
 
 test("the manifest hash ignores order and changes with any file", () => {
-  const a = [{ path: "a", size: 1, mtime: 1 }, { path: "b", size: 2, mtime: 2 }];
+  const a = [
+    { path: "a", size: 1, mtime: 1 },
+    { path: "b", size: 2, mtime: 2 },
+  ];
   assert.equal(manifestHash(a), manifestHash([...a].reverse()));
   assert.notEqual(manifestHash(a), manifestHash([{ ...a[0], mtime: 5 }, a[1]]));
   assert.notEqual(manifestHash(a), manifestHash(a.slice(1)));
@@ -28,11 +55,22 @@ test("the manifest hash ignores order and changes with any file", () => {
 
 test("tar entries that leave the folder are caught", () => {
   assert.deepEqual(unsafeEntries(["a/b.png", "posts/", "./x"]), []);
-  assert.deepEqual(unsafeEntries(["/etc/passwd", "../up", "a/../../b", "C:\\x", "ok"]), ["/etc/passwd", "../up", "a/../../b", "C:\\x"]);
+  assert.deepEqual(unsafeEntries(["/etc/passwd", "../up", "a/../../b", "C:\\x", "ok"]), [
+    "/etc/passwd",
+    "../up",
+    "a/../../b",
+    "C:\\x",
+  ]);
 });
 
 test("sets are grouped by name, newest first, complete only with every part ready", () => {
-  assert.deepEqual(parseName("backup-20261216-013000-abcdef12-2of3.tar.gz"), { stamp: "20261216-013000", hash: "abcdef12", set: "20261216-013000-abcdef12", n: 2, of: 3 });
+  assert.deepEqual(parseName("backup-20261216-013000-abcdef12-2of3.tar.gz"), {
+    stamp: "20261216-013000",
+    hash: "abcdef12",
+    set: "20261216-013000-abcdef12",
+    n: 2,
+    of: 3,
+  });
   assert.equal(parseName("post.zip"), null);
   const row = (name, status = "ready") => {
     const [, d, t] = /backup-(\d{8})-(\d{6})/.exec(name);
@@ -46,19 +84,33 @@ test("sets are grouped by name, newest first, complete only with every part read
     row("backup-20261217-013000-33333333-1of2.tar.gz"),
     row("backup-20261214-013000-44444444-1of1.tar.gz", "pending"),
   ]);
-  assert.deepEqual(sets.map((s) => [s.set, s.complete]), [
-    ["20261217-013000-33333333", false],
-    ["20261216-013000-22222222", true],
-    ["20261215-013000-11111111", true],
-    ["20261214-013000-44444444", false],
-  ]);
-  assert.deepEqual(sets[1].files.map((f) => f.n), [1, 2]);
+  assert.deepEqual(
+    sets.map((s) => [s.set, s.complete]),
+    [
+      ["20261217-013000-33333333", false],
+      ["20261216-013000-22222222", true],
+      ["20261215-013000-11111111", true],
+      ["20261214-013000-44444444", false],
+    ],
+  );
+  assert.deepEqual(
+    sets[1].files.map((f) => f.n),
+    [1, 2],
+  );
 });
 
 test("sets with the same stamp are ordered by time, not by name", () => {
   const sets = groupSets([
-    { file_name: "backup-20261215-063600-1f813bcb-1of1.tar.gz", status: "ready", created_at: "2026-12-15T06:36:00Z" },
-    { file_name: "backup-20261215-063600-098f5ef3-1of1.tar.gz", status: "ready", created_at: "2026-12-15T06:36:00.500Z" },
+    {
+      file_name: "backup-20261215-063600-1f813bcb-1of1.tar.gz",
+      status: "ready",
+      created_at: "2026-12-15T06:36:00Z",
+    },
+    {
+      file_name: "backup-20261215-063600-098f5ef3-1of1.tar.gz",
+      status: "ready",
+      created_at: "2026-12-15T06:36:00.500Z",
+    },
   ]);
   assert.equal(sets[0].hash, "098f5ef3");
 });
@@ -84,11 +136,19 @@ test("files are listed without symlinks or junk, and folders compare by content"
     }
     writeFileSync(join(live, ".DS_Store"), "x");
     symlinkSync("/etc/hosts", join(live, "outside"));
-    assert.deepEqual(listFiles(live).map((f) => f.path), ["plan.json", "posts/p1/caption_en.txt"]);
+    assert.deepEqual(
+      listFiles(live).map((f) => f.path),
+      ["plan.json", "posts/p1/caption_en.txt"],
+    );
     assert.deepEqual(compareFolders(live, copy), { same: 2, missing: [], extra: [], differ: [] });
     writeFileSync(join(copy, "plan.json"), "{ }");
     writeFileSync(join(copy, "new.txt"), "x");
-    assert.deepEqual(compareFolders(live, copy), { same: 1, missing: [], extra: ["new.txt"], differ: ["plan.json"] });
+    assert.deepEqual(compareFolders(live, copy), {
+      same: 1,
+      missing: [],
+      extra: ["new.txt"],
+      differ: ["plan.json"],
+    });
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

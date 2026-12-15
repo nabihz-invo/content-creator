@@ -146,7 +146,9 @@ try {
   // Emails (P8-T22): queue what is due and send it; a mail problem never stops the tick.
   await sendEmails({ dryRun: DRY, log }).catch((e) => log(`emails failed: ${e.message}`));
   // Backup (P8-T27): content/clients/ to R2 between 01:00 and 06:00, only what changed.
-  await runBackups({ scheduled: true, dryRun: DRY, log }).catch((e) => log(`backup failed: ${e.message}`));
+  await runBackups({ scheduled: true, dryRun: DRY, log }).catch((e) =>
+    log(`backup failed: ${e.message}`),
+  );
   if (!start) process.exit(0);
 
   // 4. The session.

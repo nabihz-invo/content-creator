@@ -14,6 +14,12 @@ Template:
 
 ---
 
+## 2026-12-16 — P8-T29 Tests and CI — done
+- Agent/branch: local Claude Code (main)
+- Changes: `scripts/e2e/company-smoke.mjs` (platform admin in the browser: new plan, new company, set active, brand, assign the plan, record the payment, add the company's admin login; company admin: usage card, sent away from `/admin`, admin RPC refused, two ideas added, the third refused by the idea cap with the friendly message, calendar and library open; an internal team member sees "platform admin only" on `/admin`; fails on unexpected console errors). `scripts/checks/no-storage.mjs`: fails on any Supabase Storage call outside 14 listed legacy files (internal Stacko screens and scripts, waiting for P8-T06, which is on hold). CI: script tests (`company-scope`, emails, backup), the Storage check and the company smoke added; the pgTAP isolation suite (`28`) already runs in `db.sh test`. `package.json`: `test:scripts`, `check:storage`, `e2e:company`, `verify` runs both.
+- Verification: `bash scripts/db.sh test` on a clean database: 45/45 test files pass. Script tests 14/14. Storage check clean. Company smoke against the local stack: 15/15 checks, no console errors. CRM tsc and eslint clean.
+- Notes: `pnpm format:check` already fails on main for 86 older files (not from this task); the new files are formatted.
+
 ## 2026-12-16 — P8-T27 Nightly backup — done
 - Agent/branch: local Claude Code (main)
 - Changes: `scripts/backup/backup.mjs` (`run`, `list`, `restore`, `verify`): each company folder under `content/clients/<slug>/` is packed with `tar` into `.tar.gz` parts of up to 55 MB (backup cap 60 MB) and uploaded as `backup` files of that company through `file_request_upload` (no symlinks, junk files skipped, company guard on every path and R2 key); unchanged folders are skipped (hash of paths, sizes and times in the file name); the newest 3 complete sets are kept; a half-made set is removed. `restore` picks the newest complete set (or `--set`), checks each part's sha256, refuses entries outside the folder and never writes into the live folder; `verify` compares a restored folder with the live one by content. `tick.mjs` runs it every tick in scheduled mode (01:00–06:00, at most once in 20 hours, or after 36 hours). DEPLOYMENT: backup and restore section.

@@ -20,6 +20,10 @@ jobs:
       - run: pnpm format:check
       - run: pnpm typecheck
       - run: pnpm test
+      - name: Agent scripts (company isolation guard, emails, backup)
+        run: pnpm test:scripts
+      - name: No new Supabase Storage calls (D1)
+        run: pnpm check:storage
 
   database-and-functions:
     runs-on: ubuntu-latest
@@ -74,6 +78,8 @@ jobs:
           (cd apps/crm && npx vite preview --port 4173 --host 127.0.0.1 &)
           sleep 3
       - run: NODE_PATH="$(npm root -g)" node scripts/e2e/crm-smoke.mjs
+      - name: Company user and platform admin smoke (P8-T29)
+        run: NODE_PATH="$(npm root -g)" node scripts/e2e/company-smoke.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

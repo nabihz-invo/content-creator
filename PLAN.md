@@ -430,7 +430,7 @@ mirror under `content/clients/<company>/`, backed up nightly (P8-T27).
 | P8-T27 | Nightly backup of `content/clients/` (sources + finals) off the PC to R2; restore tested once | done | P8-T04 | local Claude Code (main) |
 | **F. Migration and checks** | | | | |
 | P8-T28 | Existing Stacko and Aiphin brands move into a company "AIPHIN" with an internal unlimited plan; content moves under `content/clients/aiphin/`; posts, ideas and history kept **On hold (owner, 2026-11-28): don't touch Supabase Storage (egress quota, other session); skip Stacko content.** | deferred | P8-T11 |  |
-| P8-T29 | Tests: isolation suite (P8-T08) in CI, quota refusal, admin-only screens, no Storage call left in code, e2e smoke for a company user and the admin | todo | P8-T14…T28 | |
+| P8-T29 | Tests: isolation suite (P8-T08) in CI, quota refusal, admin-only screens, no Storage call left in code, e2e smoke for a company user and the admin **Built 2026-12-16:** the "no Storage call" check fails on any new call; 14 legacy internal files stay listed until P8-T06 (on hold). | done | P8-T14…T28 | local Claude Code (main) |
 | P8-VERIFY | Two new companies are created, paid and onboarded; company A requests posts in all three formats, approves prompts → owner uploads images → approves images → approves posts, gets the emails and downloads from R2; A's 31st unit is refused; company B can't see or reach anything of A; nothing is in Supabase Storage | todo | P8-T01…T30 | |
 
 ---

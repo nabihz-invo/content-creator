@@ -22,7 +22,10 @@
     "stack:down": "bash scripts/local-stack/stack.sh down",
     "e2e": "node scripts/e2e/crm-smoke.mjs",
     "dev:crm": "pnpm --filter @cc/crm dev",
-    "verify": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test"
+    "verify": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm test:scripts && pnpm check:storage",
+    "test:scripts": "node --test scripts/backup/backup.test.mjs scripts/email/send.test.mjs scripts/lib/company-scope.test.mjs",
+    "check:storage": "node scripts/checks/no-storage.mjs",
+    "e2e:company": "node scripts/e2e/company-smoke.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.0",
