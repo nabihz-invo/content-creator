@@ -25,10 +25,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { IdeaView } from "@/components/IdeaView";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/api";
-import { formatDateTime, textDir } from "@/lib/format";
+import { formatDateTime } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useImportedMedia, useScripts } from "@/lib/queries";
 import { useWorkspace } from "@/lib/workspace";
@@ -291,11 +292,7 @@ function StepContent({ post }: { post: CompanyPost }) {
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        {showIdea && (
-          <p className="whitespace-pre-wrap text-sm" dir={textDir(post.original_idea)}>
-            {post.original_idea}
-          </p>
-        )}
+        {showIdea && <IdeaView text={post.original_idea} className="text-sm" />}
         {step === "plan" && <PlanSummary post={post} />}
         {step === "visuals" && (
           <p className="text-sm text-muted-foreground">{t("company.content.visualsSoon")}</p>

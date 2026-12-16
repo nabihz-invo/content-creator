@@ -1438,6 +1438,17 @@ export const en = {
   "plan.filter.clear": "Show all posts",
   "plan.past": "This month has passed. You can look at its plan, but not ask for a new one.",
   "plan.noPlan": "There is no plan for this month.",
+  "idea.section.headline": "Headline",
+  "idea.section.supporting": "Supporting text",
+  "idea.section.creative": "Creative direction",
+  "idea.section.caption": "Caption direction",
+  "idea.section.cta": "Call to action",
+  "idea.section.picture": "Picture",
+  "idea.section.hook": "Hook",
+  "idea.section.slides": "Slides",
+  "idea.section.script": "Script",
+  "idea.section.hashtags": "Hashtags",
+  "idea.section.notes": "Notes",
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -25,6 +25,7 @@ import { ConfigPanel } from "./config/ConfigPanel";
 import { CreativePanel } from "./creative/CreativePanel";
 import { eventLabel } from "./event-label";
 import { FinishedMedia } from "./FinishedMedia";
+import { IdeaView } from "@/components/IdeaView";
 import { ImportedContentCard } from "./ImportedContentCard";
 import { MediaPanel } from "./media/MediaPanel";
 import { PublishingPanel } from "./publishing/PublishingPanel";
@@ -199,9 +200,7 @@ export function ProjectDetailPage() {
                 <CardTitle className="text-base">{t("project.originalIdea")}</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="leading-relaxed whitespace-pre-wrap" dir={textDir(p.original_idea)}>
-                  {p.original_idea}
-                </p>
+                <IdeaView text={p.original_idea} />
                 {p.duplicate_of && (
                   <Link
                     to={`/projects/${p.duplicate_of}`}
@@ -503,7 +502,10 @@ function EditableTitle({
   if (!editing) {
     return (
       <div className="group flex items-start gap-2">
-        <h1 className="text-[clamp(1.5rem,2.3vw,2rem)] leading-[1.15] font-medium tracking-[-0.035em] rtl:tracking-normal break-words" dir={textDir(title)}>
+        <h1
+          className="text-[clamp(1.5rem,2.3vw,2rem)] leading-[1.15] font-medium tracking-[-0.035em] rtl:tracking-normal break-words"
+          dir={textDir(title)}
+        >
           {title}
         </h1>
         {editable && (

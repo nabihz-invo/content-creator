@@ -14,6 +14,17 @@ Template:
 
 ---
 
+## 2026-12-16 — P8-T36 follow-up: idea text as labelled sections — done
+- Agent/branch: claude session on main
+- Changes: `lib/idea-text.ts` (+ test) splits an idea's text on its labels (Headline, Supporting text,
+  Creative direction, Caption direction, CTA, Picture, Hook, Slides, Script, Hashtags, Notes; English and
+  Arabic) and reads the "Blueprint post 01 · Educational · Static post" line as tags.
+  `components/IdeaView.tsx` shows them as sections with an icon and a translated heading: the headline
+  large, "- " lines as a checklist, the call to action highlighted. Text without labels is shown as
+  before. Used on the company post page (Idea step) and the team project page (Original idea).
+- Verification: vitest 44/44; browser check at 1440 and 390 px in English and Arabic: 5 sections,
+  4 checklist items, no sideways scroll, no console errors. Company smoke passed.
+
 ## 2026-12-16 — P8-T36 follow-up: post shown whole, decision under it — done
 - Agent/branch: claude session on main (uncommitted)
 - Changes: `CompanyPostPage.tsx`: the post comes first, one page at a time in the middle, at its own shape
