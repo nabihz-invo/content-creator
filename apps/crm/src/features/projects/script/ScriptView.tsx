@@ -29,7 +29,7 @@ function Changed() {
 function Scene({ scene, prev }: { scene: VideoScene; prev?: VideoScene }) {
   const { t } = useI18n();
   return (
-    <li className="rounded-xl border bg-card p-4">
+    <li className="rounded-[18px] border glass-panel p-4">
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <span className="font-semibold">{t("script.scene", { n: scene.index })}</span>
         <Badge variant="secondary" className="tabular-nums" dir="ltr">
@@ -139,7 +139,7 @@ function CarouselView({ s, prev }: { s: CarouselScript; prev?: CarouselScript })
   return (
     <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {s.slides.map((sl, i) => (
-        <li key={sl.index} className="flex aspect-[4/5] flex-col rounded-xl border bg-card p-4">
+        <li key={sl.index} className="flex aspect-[4/5] flex-col rounded-[18px] border glass-panel p-4">
           <div className="mb-2 flex items-center gap-2 text-xs">
             <span className="font-semibold">{t("script.slide", { n: sl.index })}</span>
             <Badge
@@ -165,7 +165,7 @@ function CarouselView({ s, prev }: { s: CarouselScript; prev?: CarouselScript })
 function StaticView({ s }: { s: StaticScript }) {
   const { t } = useI18n();
   return (
-    <div className="mx-auto flex aspect-square w-full max-w-md flex-col rounded-xl border bg-card p-6">
+    <div className="mx-auto flex aspect-square w-full max-w-md flex-col rounded-[18px] border glass-panel p-6">
       <div className="text-2xl leading-tight font-bold" dir={textDir(s.headline)}>
         {s.headline}
       </div>

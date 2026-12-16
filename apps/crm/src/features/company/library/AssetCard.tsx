@@ -79,7 +79,7 @@ export function AssetCard({ entry }: { entry: LibraryEntry }) {
 
   return (
     <li
-      className="flex flex-col gap-2 rounded-lg border bg-card p-3 text-sm"
+      className="flex flex-col gap-2 rounded-[14px] border glass-panel p-3 text-sm"
       data-testid="asset-card"
     >
       <div className="flex flex-wrap items-center gap-2">

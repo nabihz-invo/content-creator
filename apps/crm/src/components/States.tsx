@@ -14,10 +14,14 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mb-7 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-        {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
+        <h1 className="text-[clamp(1.5rem,2.3vw,2rem)] leading-[1.15] font-medium tracking-[-0.035em] rtl:tracking-normal">
+          {title}
+        </h1>
+        {subtitle && (
+          <p className="mt-1.5 max-w-2xl text-[13px] text-muted-foreground">{subtitle}</p>
+        )}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>
@@ -34,8 +38,8 @@ export function EmptyState({
   icon?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed px-6 py-12 text-center">
-      <div className="rounded-full bg-muted p-3 text-muted-foreground">
+    <div className="flex flex-col items-center justify-center gap-3 rounded-[18px] border border-dashed border-input px-6 py-14 text-center">
+      <div className="glass-panel rounded-full p-3 text-muted-foreground">
         {icon ?? <Inbox className="size-5" />}
       </div>
       <p className="max-w-sm text-sm text-muted-foreground">{message}</p>
@@ -50,7 +54,7 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
   return (
     <div
       role="alert"
-      className="flex flex-col items-center gap-3 rounded-xl border border-destructive/30 bg-destructive/5 px-6 py-10 text-center"
+      className="flex flex-col items-center gap-3 rounded-[18px] border border-destructive/30 bg-destructive/5 px-6 py-10 text-center"
     >
       <AlertTriangle className="size-5 text-destructive" />
       <p className="font-medium">{t("common.error")}</p>

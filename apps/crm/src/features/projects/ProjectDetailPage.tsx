@@ -497,7 +497,7 @@ function EditableTitle({
   if (!editing) {
     return (
       <div className="group flex items-start gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight break-words" dir={textDir(title)}>
+        <h1 className="text-[clamp(1.5rem,2.3vw,2rem)] leading-[1.15] font-medium tracking-[-0.035em] rtl:tracking-normal break-words" dir={textDir(title)}>
           {title}
         </h1>
         {editable && (

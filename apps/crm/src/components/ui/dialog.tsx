@@ -15,17 +15,17 @@ export function DialogContent({
 }: React.ComponentProps<typeof DialogPrimitive.Content> & { closeLabel?: string }) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/50 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-[rgba(20,24,20,.35)] backdrop-blur-[3px]" />
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          "fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-xl border bg-card p-6 shadow-lg",
+          "fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-[22px] p-6 text-popover-foreground glass-pop pop-in",
           className,
         )}
         {...props}
       >
         {children}
-        <DialogPrimitive.Close className="absolute end-4 top-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:outline-none">
+        <DialogPrimitive.Close className="absolute end-4 top-4 grid size-7 place-items-center rounded-full opacity-70 hover:bg-[color-mix(in_srgb,var(--card)_50%,transparent)] transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:outline-none">
           <XIcon className="size-4" />
           <span className="sr-only">{closeLabel}</span>
         </DialogPrimitive.Close>
@@ -52,7 +52,10 @@ export function DialogTitle({
 }: React.ComponentProps<typeof DialogPrimitive.Title>) {
   return (
     <DialogPrimitive.Title
-      className={cn("text-lg leading-none font-semibold", className)}
+      className={cn(
+        "text-lg leading-tight font-medium tracking-[-0.03em] rtl:tracking-normal",
+        className,
+      )}
       {...props}
     />
   );

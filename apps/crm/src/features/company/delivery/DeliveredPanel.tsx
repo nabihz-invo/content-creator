@@ -42,7 +42,7 @@ export function DeliveredPanel({ projectId }: { projectId: string }) {
   }
 
   return (
-    <section data-testid="delivered-panel" className="flex flex-col gap-4 rounded-lg border bg-card p-4">
+    <section data-testid="delivered-panel" className="flex flex-col gap-4 rounded-[14px] border glass-panel p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 font-medium">
           <PackageCheck className="size-5 text-success" />

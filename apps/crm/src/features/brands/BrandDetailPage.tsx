@@ -106,7 +106,7 @@ function BrandEditor({ brand }: { brand: Brand }) {
       </Button>
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight">{brand.name}</h1>
+          <h1 className="text-[clamp(1.5rem,2.3vw,2rem)] leading-[1.15] font-medium tracking-[-0.035em] rtl:tracking-normal">{brand.name}</h1>
           <Badge variant="secondary">
             {t("brands.settingsVersion", { n: brand.settings_version })}
           </Badge>

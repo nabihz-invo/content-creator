@@ -49,7 +49,7 @@ export function BrandsPage() {
             <Link
               key={b.id}
               to={`/brands/${b.id}`}
-              className="group rounded-xl border bg-card p-5 shadow-xs transition hover:border-primary/40 hover:shadow-sm"
+              className="group rounded-[18px] border glass-panel p-5 transition hover:border-primary/40 hover:shadow-sm"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">

@@ -657,7 +657,7 @@ function BrandFiles({
           {mine.map((f) => (
             <li
               key={f.id}
-              className="flex w-40 flex-col gap-1 rounded-lg border bg-card p-2 text-xs"
+              className="flex w-40 flex-col gap-1 rounded-[14px] border glass-panel p-2 text-xs"
             >
               {images ? <Thumb file={f} /> : <FileText className="size-6 text-muted-foreground" />}
               <span className="truncate" title={f.file_name} dir="auto">

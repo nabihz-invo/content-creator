@@ -5,7 +5,8 @@
 // Admin (browser): new plan → new company → active → brand → assign the plan (waits for payment) → record the
 // payment → add the company's admin login. Company admin (browser): the company app with its usage
 // card, no admin screens (the route and the admin RPCs refuse), add two ideas, the third is refused by
-// the plan's idea cap with the friendly message, calendar and library pages open. An internal team
+// the plan's idea cap with the friendly message, calendar and library pages open, the glass layout
+// (rail + dock) and the month plan as cards with type and status filters (P8-T36/T37). An internal team
 // member sees "platform admin only" on /admin. Fails on any console error not expected by a step.
 import { mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -221,6 +222,65 @@ try {
     await cp.getByRole("heading", { name: heading }).first().waitFor();
     check(true, `company page ${path} opens`);
   }
+
+  // P8-T36/T37: glass layout (rail + section dock) and the month plan as filtered cards.
+  console.log("company: month plan cards");
+  check(await cp.locator("nav[aria-label='Quick navigation']").isVisible(), "glass rail shown");
+  check(await cp.locator("nav[aria-label='Your pages']").isVisible(), "section dock shown");
+  const [{ id: brandId }] = await json(
+    await fetch(`${SUPA}/rest/v1/brands?workspace_id=eq.${companyId}&select=id`, { headers: svc }),
+  );
+  const now = new Date();
+  const month = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1))
+    .toISOString()
+    .slice(0, 10);
+  const [plan] = await json(
+    await fetch(`${SUPA}/rest/v1/month_plans`, {
+      method: "POST",
+      headers: { ...svc, prefer: "return=representation" },
+      body: JSON.stringify({
+        workspace_id: companyId,
+        brand_id: brandId,
+        month,
+        version: 1,
+        summary: "Smoke plan",
+      }),
+    }),
+  );
+  const item = (position, format, status) => ({
+    plan_id: plan.id,
+    workspace_id: companyId,
+    position,
+    post_date: month.slice(0, 8) + String(position * 3).padStart(2, "0"),
+    format,
+    topic: `Smoke ${format} ${position}`,
+    key_message: "A short message.",
+    status,
+  });
+  await json(
+    await fetch(`${SUPA}/rest/v1/month_plan_items`, {
+      method: "POST",
+      headers: svc,
+      body: JSON.stringify([
+        item(1, "reel", "pending"),
+        item(2, "reel", "approved"),
+        item(3, "carousel", "pending"),
+        item(4, "image", "declined"),
+      ]),
+    }),
+  );
+  await cp.goto(`${BASE}/plan`);
+  await cp.getByTestId("plan-item").first().waitFor();
+  check((await cp.getByTestId("plan-item").count()) === 4, "month plan shows every post as a card");
+  await cp.getByRole("group", { name: "Type" }).getByRole("button", { name: /Reel/ }).click();
+  check((await cp.getByTestId("plan-item").count()) === 2, "type filter shows only reels");
+  await cp
+    .getByRole("group", { name: "Status" })
+    .getByRole("button", { name: /To decide/ })
+    .click();
+  check((await cp.getByTestId("plan-item").count()) === 1, "type + status filters combine");
+  check(await cp.getByText("1 of 4 posts").isVisible(), "filter counter");
+  await cp.screenshot({ path: join(SHOTS, "p8-month-plan-cards.png"), fullPage: true });
 
   // ---------------------------------------------------------------- internal team member
   const teamEmail = `team-${run}@example.com`;

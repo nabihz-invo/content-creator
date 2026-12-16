@@ -22,3 +22,4 @@ superseded), Context, Decision, Consequences. Never delete an ADR — supersede 
 | 0015 | Company steps derived (`post_step`), company decisions in `post_reviews` via `review_step` | accepted |
 | 0016 | One agent request queue (`agent_requests`); the relay files `answer_stage`, idea notes file `revise` | accepted |
 | 0017 | Reels are reviewed as their HTML page (files recorded at publish, mapped in the sandbox), no preview MP4 | accepted |
+| 0018 | Glass layout and warm palette for the CRM (one shell for team, company and client apps; glass settings per browser) | accepted |

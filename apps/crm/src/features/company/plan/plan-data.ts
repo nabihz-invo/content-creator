@@ -50,6 +50,14 @@ export function planMonths(now = new Date()): string[] {
   });
 }
 
+/** Months the plan page can show: the last two (to look back) and this month plus three ahead. */
+export function filterMonths(now = new Date()): string[] {
+  return [-2, -1, 0, 1, 2, 3].map((i) => {
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + i, 1));
+    return d.toISOString().slice(0, 10);
+  });
+}
+
 export function useMonthPlans(brandId: string | undefined, month: string) {
   return useQuery({
     queryKey: ["month-plans", brandId, month],

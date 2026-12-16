@@ -81,7 +81,7 @@ export function QuestionField({
                 <label
                   key={o.value}
                   className={cn(
-                    "flex cursor-pointer items-start gap-2 rounded-lg border bg-card p-3 text-sm transition hover:border-primary/40",
+                    "flex cursor-pointer items-start gap-2 rounded-[14px] border glass-panel p-3 text-sm transition hover:border-primary/40",
                     checked && "border-primary bg-primary/5 ring-1 ring-primary/30",
                     (disabled || aiDecides) && "pointer-events-none opacity-60",
                   )}
@@ -109,7 +109,7 @@ export function QuestionField({
                 <label
                   key={o.value}
                   className={cn(
-                    "flex cursor-pointer items-center gap-2 rounded-full border bg-card px-3 py-1.5 text-sm transition",
+                    "flex cursor-pointer items-center gap-2 rounded-full border glass-panel px-3 py-1.5 text-sm transition",
                     checked && "border-primary bg-primary/5",
                     disabled && "pointer-events-none opacity-60",
                   )}

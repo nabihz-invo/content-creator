@@ -9,6 +9,8 @@
 # Usage: scripts/local-stack/stack.sh up | down | status | env
 # After `up`: CRM env is printed; run `pnpm --filter @cc/crm dev`.
 set -euo pipefail
+# macOS has no setsid: start the process in a new session with Perl instead.
+if command -v setsid >/dev/null 2>&1; then SETSID=(setsid); else SETSID=(perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV or die $!' --); fi
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 HERE="$ROOT/scripts/local-stack"
 RUN="$ROOT/tmp/local-stack"
@@ -69,19 +71,19 @@ up() {
   # Gateway + Edge Functions
   pkill -f "local-stack/gateway.mjs" 2>/dev/null || true
   pkill -f "deno run -A (api|telegram-webhook)/index.ts" 2>/dev/null || true
-  setsid node "$HERE/gateway.mjs" </dev/null >"$RUN/gateway.log" 2>&1 &
+  "${SETSID[@]}" node "$HERE/gateway.mjs" </dev/null >"$RUN/gateway.log" 2>&1 &
   local fenv=(SUPABASE_DB_URL=postgres://postgres:postgres@127.0.0.1:54322/postgres SUPABASE_URL=http://127.0.0.1:54321
               SUPABASE_ANON_KEY="$ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" CRM_URL=http://127.0.0.1:5173
               CRM_ALLOWED_ORIGINS=http://127.0.0.1:5173,http://localhost:5173,http://127.0.0.1:4173
               TELEGRAM_WEBHOOK_SECRET=local-telegram-secret N8N_WEBHOOK_SECRET=local-n8n-secret
               AI_PROVIDER="${AI_PROVIDER:-fake}" ANTHROPIC_API_KEY="${ANTHROPIC_API_KEY:-}")
-  (cd "$ROOT/supabase/functions" && env "${fenv[@]}" PORT=8000 setsid deno run -A api/index.ts </dev/null >"$RUN/api.log" 2>&1 &)
-  (cd "$ROOT/supabase/functions" && env "${fenv[@]}" PORT=8001 setsid deno run -A telegram-webhook/index.ts </dev/null >"$RUN/telegram.log" 2>&1 &)
+  (cd "$ROOT/supabase/functions" && env "${fenv[@]}" PORT=8000 "${SETSID[@]}" deno run -A api/index.ts </dev/null >"$RUN/api.log" 2>&1 &)
+  (cd "$ROOT/supabase/functions" && env "${fenv[@]}" PORT=8001 "${SETSID[@]}" deno run -A telegram-webhook/index.ts </dev/null >"$RUN/telegram.log" 2>&1 &)
   wait_http http://127.0.0.1:54321/functions/v1/api/health
 
   # Job runner (ADR-0010): picks up queued AI jobs and runs recovery.
   pkill -f "job-runner/src/main.ts" 2>/dev/null || true
-  (cd "$ROOT/workers/job-runner" && SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"      N8N_WEBHOOK_SECRET=local-n8n-secret RUNNER_POLL_MS=1500      setsid node --experimental-strip-types "$ROOT/workers/job-runner/src/main.ts" </dev/null >"$RUN/job-runner.log" 2>&1 &)
+  (cd "$ROOT/workers/job-runner" && SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"      N8N_WEBHOOK_SECRET=local-n8n-secret RUNNER_POLL_MS=1500      "${SETSID[@]}" node --experimental-strip-types "$ROOT/workers/job-runner/src/main.ts" </dev/null >"$RUN/job-runner.log" 2>&1 &)
   echo "stack is up"
   env_out
 }

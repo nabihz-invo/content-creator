@@ -67,7 +67,7 @@ export function CalendarMonth<T extends CalendarItem>({
       title={p.title}
       className={cn(
         "flex w-full items-center gap-1.5 rounded-md text-start transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-        compact ? "px-1.5 py-1 text-[11px] leading-tight" : "border bg-card px-3 py-2.5 text-sm",
+        compact ? "px-1.5 py-1 text-[11px] leading-tight" : "border glass-panel px-3 py-2.5 text-sm",
       )}
     >
       <span className={cn("shrink-0 rounded-full", compact ? "size-2" : "size-2.5", dot(p))} />

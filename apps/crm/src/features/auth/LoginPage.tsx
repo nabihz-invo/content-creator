@@ -1,4 +1,6 @@
-import { Languages, MailCheck } from "lucide-react";
+import { Languages, Layers, MailCheck } from "lucide-react";
+import { Backdrop } from "@/components/layout/GlassShell";
+import { loadGlass } from "@/lib/glass";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -29,11 +31,14 @@ export function LoginPage() {
   }
 
   return (
-    <div className="grid min-h-dvh place-items-center bg-gradient-to-br from-primary/10 via-background to-background px-4">
-      <div className="w-full max-w-sm">
-        <div className="mb-6 flex items-center justify-between">
+    <div className="relative isolate grid min-h-dvh place-items-center px-4">
+      <Backdrop mode={loadGlass().backdrop} />
+      <div className="reveal w-full max-w-sm">
+        <div className="glass mb-4 flex items-center justify-between rounded-[18px] py-2 ps-3 pe-2">
           <div className="flex items-center gap-2.5">
-            <img src="/favicon.svg" alt="" className="size-9 rounded-lg" />
+            <span className="grid size-[30px] place-items-center rounded-[9px] bg-primary text-primary-foreground">
+              <Layers className="size-[17px]" strokeWidth={1.7} aria-hidden="true" />
+            </span>
             <div className="font-semibold">{t("app.name")}</div>
           </div>
           <Button
@@ -45,7 +50,7 @@ export function LoginPage() {
             {t("lang.switch")}
           </Button>
         </div>
-        <Card>
+        <Card className="glass rounded-[24px] [background:color-mix(in_srgb,var(--card)_calc((.25+var(--glass-opacity)*.6)*100%),transparent)]">
           <CardHeader>
             <CardTitle className="text-xl">{t("auth.title")}</CardTitle>
             <CardDescription>{t("auth.subtitle")}</CardDescription>

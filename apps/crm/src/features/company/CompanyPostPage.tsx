@@ -423,7 +423,7 @@ function History({ projectId }: { projectId: string }) {
       <h2 className="text-sm font-semibold">{t("company.history")}</h2>
       <ul className="flex flex-col gap-2">
         {list.map((r: PostReview) => (
-          <li key={r.id} className="rounded-lg border bg-card px-3 py-2 text-sm">
+          <li key={r.id} className="rounded-[14px] border glass-panel px-3 py-2 text-sm">
             <div className="flex flex-wrap items-center gap-2">
               <Badge
                 variant={

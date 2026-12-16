@@ -86,7 +86,7 @@ export function StageCards() {
             <li key={stage}>
               <Link
                 to={`/inbox?stage=${stage}`}
-                className="flex h-full flex-col gap-3 rounded-xl border border-t-4 bg-card p-4 shadow-sm transition-shadow hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                className="flex h-full flex-col gap-3 rounded-[18px] border border-t-4 glass-panel p-4 transition-shadow hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 style={{ borderTopColor: color }}
               >
                 <div className="flex items-center justify-between gap-3">

@@ -370,7 +370,7 @@ function ProjectCard({
     <Link
       to={`/projects/${p.id}`}
       className={cn(
-        "group flex h-full flex-col overflow-hidden rounded-xl border border-t-4 bg-card shadow-sm transition-shadow hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+        "group flex h-full flex-col overflow-hidden rounded-[18px] border border-t-4 glass-panel transition-shadow hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
         selected && "ring-2 ring-primary",
       )}
       style={{ borderTopColor: style.color }}

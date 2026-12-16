@@ -279,7 +279,7 @@ function ConfigForm({
         ))}
 
         {!readOnly && (
-          <div className="sticky bottom-0 -mx-5 flex flex-wrap items-center gap-2 border-t bg-card/95 px-5 pt-4 pb-1 backdrop-blur">
+          <div className="sticky bottom-0 -mx-5 flex flex-wrap items-center gap-2 border-t glass-pop rounded-b-[18px] px-5 pt-4 pb-1">
             {errorCount > 0 && (
               <span className="text-sm text-destructive">
                 {t("config.fixErrors", { n: errorCount })}

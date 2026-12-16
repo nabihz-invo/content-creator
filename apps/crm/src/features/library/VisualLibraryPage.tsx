@@ -210,7 +210,7 @@ export function VisualLibraryPage() {
                 <button
                   type="button"
                   onClick={() => setOpenId(e.id)}
-                  className="flex w-full flex-col overflow-hidden rounded-xl border bg-card text-start shadow-xs transition-shadow hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                  className="flex w-full flex-col overflow-hidden rounded-[18px] border glass-panel text-start transition-shadow hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                   <div className="relative aspect-[4/3] w-full bg-muted">
                     {src && f && isImage(f) ? (

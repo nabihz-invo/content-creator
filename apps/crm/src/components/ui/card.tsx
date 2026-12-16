@@ -6,7 +6,7 @@ export function Card({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="card"
       className={cn(
-        "flex flex-col gap-4 rounded-xl border bg-card py-5 text-card-foreground shadow-xs",
+        "glass-panel flex flex-col gap-4 rounded-[18px] py-5 text-card-foreground sm:py-[22px]",
         className,
       )}
       {...props}
@@ -17,7 +17,7 @@ export function CardHeader({ className, ...props }: React.ComponentProps<"div">)
   return (
     <div
       data-slot="card-header"
-      className={cn("flex flex-col gap-1.5 px-5", className)}
+      className={cn("flex flex-col gap-1.5 px-5 sm:px-[22px]", className)}
       {...props}
     />
   );
@@ -26,7 +26,10 @@ export function CardTitle({ className, ...props }: React.ComponentProps<"div">) 
   return (
     <div
       data-slot="card-title"
-      className={cn("leading-none font-semibold", className)}
+      className={cn(
+        "text-[15px] leading-tight font-semibold tracking-[-0.02em] rtl:tracking-normal",
+        className,
+      )}
       {...props}
     />
   );
@@ -41,10 +44,14 @@ export function CardDescription({ className, ...props }: React.ComponentProps<"d
   );
 }
 export function CardContent({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="card-content" className={cn("px-5", className)} {...props} />;
+  return <div data-slot="card-content" className={cn("px-5 sm:px-[22px]", className)} {...props} />;
 }
 export function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
-    <div data-slot="card-footer" className={cn("flex items-center px-5", className)} {...props} />
+    <div
+      data-slot="card-footer"
+      className={cn("flex items-center px-5 sm:px-[22px]", className)}
+      {...props}
+    />
   );
 }

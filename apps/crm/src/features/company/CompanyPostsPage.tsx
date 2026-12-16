@@ -93,7 +93,7 @@ function PostRow({ post }: { post: CompanyPost }) {
     <li>
       <Link
         to={`/posts/${post.id}`}
-        className="grid gap-3 rounded-lg border bg-card px-4 py-3 text-sm transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:grid-cols-[minmax(0,1fr)_18rem] sm:items-center"
+        className="grid gap-3 rounded-[14px] border glass-panel px-4 py-3 text-sm transition-colors hover:bg-[color-mix(in_srgb,var(--card)_75%,transparent)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:grid-cols-[minmax(0,1fr)_18rem] sm:items-center"
       >
         <div className="min-w-0">
           <div className="truncate font-medium" dir="auto">
