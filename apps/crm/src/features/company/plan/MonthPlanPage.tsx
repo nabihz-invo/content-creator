@@ -407,7 +407,7 @@ function PlanView({
       </div>
 
       {visible.length ? (
-        <ol className="stagger grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <ol className="stagger grid gap-3 sm:grid-cols-2 xl:grid-cols-3 3xl:grid-cols-4 4xl:grid-cols-5">
           {visible.map((i, k) => (
             <ItemCard key={i.id} item={i} open={open} index={k} />
           ))}

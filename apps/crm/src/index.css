@@ -89,6 +89,12 @@
   --field: rgba(20, 22, 18, 0.35);
 }
 
+/* Extra-wide screens (P8-T36): named so Tailwind orders them after 2xl. */
+@theme {
+  --breakpoint-3xl: 112.5rem; /* 1800px */
+  --breakpoint-4xl: 137.5rem; /* 2200px */
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

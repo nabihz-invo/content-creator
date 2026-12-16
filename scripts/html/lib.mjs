@@ -228,6 +228,9 @@ function absoluteRefs(html, file) {
   const fix = (u) => (/^(data:|https?:|blob:|#|\/|@@asset:)/.test(u) ? u : posix.normalize(posix.join(base, u)));
   return html
     .replace(/(\b(?:src|poster)=)(["'])([^"']+)\2/gi, (m, a, q, u) => a + q + fix(u) + q)
+    // A post's own stylesheet is linked by a relative path (href="post.css"): resolve it too, or
+    // it is never inlined and the page loses its layout in the CRM's sandbox (P8-T36 fix).
+    .replace(/(<link\b[^>]*\bhref=)(["'])([^"']+)\2/gi, (m, a, q, u) => a + q + fix(u) + q)
     .replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g, (m, q, u) => `url(${q}${fix(u)}${q})`);
 }
 
@@ -297,7 +300,9 @@ export async function bundlePage(file, resolveAsset, token = fileToken) {
   html = html.replace(ROOT_REF, (ref) => token(map[ref]));
   html = html.replace(
     /<head>/i,
-    `<head><meta http-equiv="Content-Security-Policy" content="${CSP}">`,
+    // The margin reset comes first, so the page's own CSS can still set one; without it the
+    // browser's 8 px body margin shifts the post inside its exactly-sized frame and cuts its edges.
+    `<head><meta http-equiv="Content-Security-Policy" content="${CSP}"><style>html,body{margin:0}</style>`,
   );
   return { html, assets: [...new Set(Object.values(map))], size: pageSize(html) };
 }

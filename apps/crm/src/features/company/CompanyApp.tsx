@@ -69,7 +69,6 @@ function CompanyShell() {
     <GlassShell
       title={workspaceName ?? t("app.name")}
       sections={sections}
-      wide={false}
       roleLabel={role ? t(`role.${role}` as MessageKey) : null}
       menuItems={
         role === "admin" && (

@@ -14,6 +14,27 @@ Template:
 
 ---
 
+## 2026-12-16 — P8-T36 follow-up: post shown whole, decision under it — done
+- Agent/branch: claude session on main (uncommitted)
+- Changes: `CompanyPostPage.tsx`: the post comes first, one page at a time in the middle, at its own shape
+  (up to 70% of the screen height, reels with their player bar); language tabs above, arrows, dots,
+  "1 of N" and the note for that slide under it; the status card with Approve / Ask for changes /
+  Decline moved under the post and centred. `FinishedMedia.tsx` + `ProjectDetailPage.tsx` (team side):
+  the finished post sits above the two columns, centred and whole (`object-contain`), review buttons
+  under it. `scripts/html/lib.mjs`: a relative `<link href="post.css">` is now made absolute so it is
+  inlined, and `html,body{margin:0}` is added. Without this the page's CSS was blocked by the CSP and the
+  post ran 3118 px tall, which looked cropped (live: EN + AR of "04 · CRM is not just a contact list").
+- Verification: browser checks at 1440, 2560 and 390 px: frame 4:5, inside 70vh, centred, decision card
+  under it, page content exactly 1080×1350, arrows wrap; team page centred at 1440 and 390 px. tsc, eslint,
+  vitest 40/40, company smoke passed.
+- Notes / follow-ups: the live post must be re-published with `publish-html.mjs --only <ID>` to pick up the
+  bundler fix (resets its review).
+
+## 2026-12-16 — P8-T36 follow-up: rail labels and wide screens — done
+- Agent/branch: local Claude Code (main)
+- Changes (owner's review): the rail's hover labels were painted under the page sheet (the sheet's blur makes its own layer and comes later): the rail now sits above it (`z-20`). The layout was capped at 1480 px (team) and 1152 px (company), leaving wide empty sides on big screens: both now go up to 2400 px, with more side padding from `2xl`; the shell's `wide` option is gone. Named breakpoints `3xl` (1800 px) and `4xl` (2200 px) in `index.css` (arbitrary `min-[…]` breakpoints are written before `xl`, so `xl` won); the month plan grid uses them: 3 / 4 / 5 columns at 1440 / 1920 / 2560 px.
+- Verification: tsc, eslint, vitest 40/40, build. Local stack in Chromium, team and company apps at 1440 and 2560 px: the hovered rail label is the top element at its position (checked with hit-testing), the page sheet is 2330 px wide at 2560 px (was 1730 px for the company app); plan columns counted at three widths.
+
 ## 2026-12-15 — P8-T37 Month plan as cards — done
 - Agent/branch: local Claude Code (main)
 - Changes: `features/company/plan/MonthPlanPage.tsx`: the plan's posts are a grid of glass cards (date tile, type with icon, weekday and language, status pill with a coloured dot, topic, key message, notes, assets, comment, and approve / ask for a change / decline on the card); filter chips for **month** (last two months to three ahead, `filterMonths()` in `plan-data.ts`), **type** and **status**, with counts that follow the other filter, a "n of total posts" line and an empty state with "Show all posts". Past months show their plan but no "ask for a plan" card. Cards enter one after another (`.stagger`). EN + AR strings. Same RPCs as before (`month_plan_review`, `month_plan_item_review`, `agent_request_create`).

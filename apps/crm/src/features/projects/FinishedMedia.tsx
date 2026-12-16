@@ -125,17 +125,21 @@ export function FinishedMedia({ project }: { project: ContentProject }) {
   const url = live(lang);
   const canFree = !htmlPost && stored.length > 0 && (!!url || (approved && downloaded(lang)));
   const caption = lang ? captions?.[lang] : captions?.default;
+  // The post's own shape, so nothing is cut: its stored size, else a story/reel or a 4:5 post.
+  const frame =
+    f.width && f.height
+      ? { w: f.width, h: f.height }
+      : f.kind === "video"
+        ? { w: 9, h: 16 }
+        : { w: 4, h: 5 };
   const step = (by: number) => setIndex((i + by + files.length) % files.length);
   const Prev = dir === "rtl" ? ChevronRight : ChevronLeft;
   const Next = dir === "rtl" ? ChevronLeft : ChevronRight;
 
   return (
     <Card data-testid="finished-media">
-      <CardHeader>
+      <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
         <CardTitle className="text-base">{t("finished.title")}</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        <ImportedReview project={project} />
         {groups.length > 1 && (
           <div className="flex gap-1" role="tablist">
             {groups.map((g) => (
@@ -155,20 +159,20 @@ export function FinishedMedia({ project }: { project: ContentProject }) {
             ))}
           </div>
         )}
-        <section className="flex flex-col gap-2" data-testid={`finished-${lang ?? "all"}`}>
+      </CardHeader>
+      <CardContent>
+        {/* P8-T36: the post in the middle, whole (its own shape, up to 70% of the screen height),
+            with the review and the other actions under it. */}
+        <section
+          className="mx-auto flex w-full max-w-3xl flex-col items-center gap-3"
+          data-testid={`finished-${lang ?? "all"}`}
+        >
           <div
-            className={cn(
-              "group relative mx-auto flex max-h-[28rem] w-full items-center justify-center overflow-hidden rounded-lg border bg-muted",
-              f.kind === "video" ? "aspect-[9/16] max-w-[15.75rem]" : "aspect-[4/5]",
-            )}
-            style={
-              isHtml(f) && f.width && f.height
-                ? {
-                    aspectRatio: `${f.width} / ${f.height}`,
-                    maxWidth: `${(28 * 16 * f.width) / f.height}px`,
-                  }
-                : undefined
-            }
+            className="group relative flex w-full items-center justify-center overflow-hidden rounded-[14px] bg-[color-mix(in_srgb,var(--card)_45%,transparent)] shadow-[inset_0_0_0_1px_var(--line)]"
+            style={{
+              aspectRatio: `${frame.w} / ${frame.h}`,
+              maxWidth: `min(100%, calc(70vh * ${frame.w} / ${frame.h}))`,
+            }}
           >
             {src || (isHtml(f) && isStored(f)) ? (
               <button
@@ -180,11 +184,11 @@ export function FinishedMedia({ project }: { project: ContentProject }) {
                 {isHtml(f) ? (
                   <HtmlPage row={f} fill />
                 ) : f.mime_type.startsWith("image/") ? (
-                  <img src={src} alt={f.file_name} className="size-full object-cover" />
+                  <img src={src} alt={f.file_name} className="size-full object-contain" />
                 ) : f.mime_type.startsWith("video/") ? (
                   <>
                     {src && isThumbUrl(src) ? (
-                      <img src={src} alt={f.file_name} className="size-full object-cover" />
+                      <img src={src} alt={f.file_name} className="size-full object-contain" />
                     ) : (
                       <video
                         key={src}
@@ -192,7 +196,7 @@ export function FinishedMedia({ project }: { project: ContentProject }) {
                         muted
                         playsInline
                         preload="metadata"
-                        className="size-full object-cover"
+                        className="size-full object-contain"
                       />
                     )}
                     <span className="absolute inset-0 flex items-center justify-center">
@@ -264,8 +268,30 @@ export function FinishedMedia({ project }: { project: ContentProject }) {
               </>
             )}
           </div>
+          {files.length > 1 && (
+            <div
+              className="flex flex-wrap justify-center gap-1.5"
+              role="group"
+              aria-label={t("finished.title")}
+            >
+              {files.map((x, k) => (
+                <button
+                  key={x.id}
+                  type="button"
+                  aria-label={t("finished.counter", { i: k + 1, n: files.length })}
+                  aria-current={k === i ? "true" : undefined}
+                  onClick={() => setIndex(k)}
+                  className={cn(
+                    "h-1.5 rounded-full transition-all focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                    k === i ? "w-5 bg-primary" : "w-1.5 bg-foreground/25 hover:bg-foreground/45",
+                  )}
+                />
+              ))}
+            </div>
+          )}
+          <ImportedReview project={project} />
           <div
-            className="flex items-center justify-between gap-2 text-xs text-muted-foreground"
+            className="flex w-full items-center justify-between gap-2 text-xs text-muted-foreground"
             dir="ltr"
           >
             <span className="truncate">
@@ -280,7 +306,7 @@ export function FinishedMedia({ project }: { project: ContentProject }) {
               </span>
             )}
           </div>
-          <p className="text-xs text-muted-foreground">
+          <p className="w-full text-xs text-muted-foreground">
             {stored.length
               ? t("finished.stored", {
                   n: stored.length,
@@ -289,7 +315,7 @@ export function FinishedMedia({ project }: { project: ContentProject }) {
               : t("finished.allReleased")}
           </p>
           {canDownload || (canFree && can("edit")) ? (
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap justify-center gap-2">
               {canDownload && (
                 <Button
                   size="sm"
@@ -315,7 +341,7 @@ export function FinishedMedia({ project }: { project: ContentProject }) {
             </div>
           ) : null}
           {caption && (
-            <details className="rounded-md bg-muted/50 p-3 text-xs">
+            <details className="w-full rounded-[12px] bg-muted p-3 text-xs">
               <summary className="cursor-pointer font-medium">{t("finished.caption")}</summary>
               <p className="mt-2 whitespace-pre-line" dir={lang === "ar" ? "rtl" : "auto"}>
                 {caption}
@@ -500,8 +526,8 @@ function ImportedReview({ project }: { project: ContentProject }) {
   const canReview = role === "admin" || role === "editor" || role === "reviewer";
 
   return (
-    <div className="flex flex-col gap-2 rounded-md border p-3" data-testid="imported-review">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="flex w-full flex-col items-center gap-3 py-1" data-testid="imported-review">
+      <div className="flex flex-wrap items-center justify-center gap-2">
         {review?.status === "approved" ? (
           <Badge variant="success">{t("review.approved")}</Badge>
         ) : review?.status === "changes_requested" ? (
@@ -521,38 +547,32 @@ function ImportedReview({ project }: { project: ContentProject }) {
         ) : review?.status === "approved" ? (
           <Badge variant="outline">{t("review.withClient")}</Badge>
         ) : null}
-        <div className="ms-auto flex flex-wrap gap-2">
-          {canReview && review?.status !== "approved" && (
-            <Button
-              size="sm"
-              onClick={() => decide.mutate({ decision: "approved" })}
-              disabled={decide.isPending}
-            >
-              <Check />
-              {t("review.approve")}
-            </Button>
-          )}
-          {canReview && (
-            <Button size="sm" variant="outline" onClick={() => setDialog("changes")}>
-              <MessageSquareWarning />
-              {t("review.requestChanges")}
-            </Button>
-          )}
-          {can("edit") && (
-            <Button
-              size="sm"
-              variant="ghost"
-              className="text-destructive"
-              onClick={() => setDialog("discard")}
-            >
-              <Trash2 />
-              {t("review.discard")}
-            </Button>
-          )}
-        </div>
+      </div>
+      <div className="flex flex-wrap justify-center gap-2">
+        {canReview && review?.status !== "approved" && (
+          <Button
+            onClick={() => decide.mutate({ decision: "approved" })}
+            disabled={decide.isPending}
+          >
+            <Check />
+            {t("review.approve")}
+          </Button>
+        )}
+        {canReview && (
+          <Button variant="outline" onClick={() => setDialog("changes")}>
+            <MessageSquareWarning />
+            {t("review.requestChanges")}
+          </Button>
+        )}
+        {can("edit") && (
+          <Button variant="ghost" className="text-destructive" onClick={() => setDialog("discard")}>
+            <Trash2 />
+            {t("review.discard")}
+          </Button>
+        )}
       </div>
       {review?.status === "changes_requested" && review.note && (
-        <p className="whitespace-pre-line text-xs" dir="auto">
+        <p className="max-w-xl whitespace-pre-line text-center text-xs" dir="auto">
           {review.from === "client" && (
             <span className="font-medium">{t("review.fromClient")}: </span>
           )}

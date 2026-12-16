@@ -184,6 +184,13 @@ export function ProjectDetailPage() {
         </ol>
       </nav>
 
+      {/* The finished post in the middle of the page, whole, with its review under it (P8-T36). */}
+      {imported && (
+        <div className="mb-6">
+          <FinishedMedia project={p} />
+        </div>
+      )}
+
       <div className="grid gap-6 lg:grid-cols-[1fr_24rem]">
         <Tabs value={shown} onValueChange={setTab} dir={dir}>
           <TabsContent value="idea" className="mt-0 flex flex-col gap-4">
@@ -367,7 +374,6 @@ export function ProjectDetailPage() {
               )}
             </CardContent>
           </Card>
-          {imported && <FinishedMedia project={p} />}
           <ImportedContentCard project={p} />
           <Card>
             <CardHeader>

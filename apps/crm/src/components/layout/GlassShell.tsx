@@ -109,7 +109,7 @@ function Rail({ sections }: { sections: ShellSection[] }) {
   const { t } = useI18n();
   return (
     <nav
-      className="glass sticky top-[96px] mt-12 hidden w-[54px] shrink-0 flex-col items-center gap-1.5 rounded-[27px] p-[7px] lg:flex"
+      className="glass sticky top-[96px] z-20 mt-12 hidden w-[54px] shrink-0 flex-col items-center gap-1.5 rounded-[27px] p-[7px] lg:flex"
       aria-label={t("nav.quick")}
     >
       {sections.map((section, si) => (
@@ -366,7 +366,6 @@ export function GlassShell({
   sections = [],
   roleLabel,
   menuItems,
-  wide = true,
 }: {
   title: string;
   subtitle?: string | null;
@@ -374,8 +373,6 @@ export function GlassShell({
   roleLabel?: string | null;
   /** Extra items for the account menu, above "Sign out". */
   menuItems?: ReactNode;
-  /** Wide pages (team CRM); the company app reads better a little narrower. */
-  wide?: boolean;
 }) {
   const { t, locale, setLocale, dir } = useI18n();
   const { theme, toggle } = useTheme();
@@ -401,9 +398,9 @@ export function GlassShell({
   const initial = (profile?.display_name ?? session?.user.email ?? "?").slice(0, 1).toUpperCase();
 
   return (
-    <div className="relative isolate min-h-dvh px-2.5 pt-2.5 pb-6 sm:px-5 sm:pt-4 lg:px-7">
+    <div className="relative isolate min-h-dvh px-2.5 pt-2.5 pb-6 sm:px-5 sm:pt-4 lg:px-7 2xl:px-10">
       <Backdrop mode={glass.backdrop} />
-      <div className={cn("relative mx-auto w-full", wide ? "max-w-[1480px]" : "max-w-6xl")}>
+      <div className="relative mx-auto w-full max-w-[2400px]">
         <header className="glass sticky top-2.5 z-30 flex h-14 items-center gap-1.5 rounded-[18px] px-2.5 sm:top-4 sm:h-[62px] sm:rounded-[20px] sm:px-5">
           {hasNav && (
             <Button
