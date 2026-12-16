@@ -14,6 +14,22 @@ Template:
 
 ---
 
+## 2026-12-16 — P8-T38 Company uploads to its own library — in progress (waits for a browser check)
+- Agent/branch: claude session on main
+- Changes: migration `20261216160000_P8-T38_company_library_upload.sql`: `file_request_upload` also lets a
+  company's admins and editors send an image/audio file when it carries the code of one of their brand's
+  open library entries (proposed, to make, uploaded); new `brand_asset_upload_own(asset, file)` attaches it
+  and approves the entry at once (their own picture, nothing to review). `AssetCard.tsx`: "Upload my
+  picture" / "Upload my sound" on open entries for users who can edit; EN + AR strings.
+  `supabase/tests/46_company_library_upload.test.sql` (12 checks); `28_company_isolation` reviewed list
+  gains the new function.
+- Verification: pgTAP on the local harness (`scripts/db.sh test`): 46/46 files pass. CRM typecheck,
+  ESLint, vitest 44/44 and production build pass. Live: migration pushed (`supabase db push --linked`
+  from a migrations-only workdir); a second dry run says the remote is up to date; the live function
+  answers (forbidden without a company user). The CRM change goes live with the Vercel deploy of this commit.
+- Notes / follow-ups: not yet checked in a browser with a company login (upload a picture on an open
+  entry, see it approved); extend `scripts/e2e/crm-smoke.mjs` then mark done.
+
 ## 2026-12-16 — P8-T36 follow-up: idea text as labelled sections — done
 - Agent/branch: claude session on main
 - Changes: `lib/idea-text.ts` (+ test) splits an idea's text on its labels (Headline, Supporting text,

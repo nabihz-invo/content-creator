@@ -1,12 +1,13 @@
 import { friendlyError } from "@/lib/friendly-error";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ChevronDown, Loader2, MessageSquare, Music, Send } from "lucide-react";
-import { useState } from "react";
+import { Check, ChevronDown, Loader2, MessageSquare, Music, Send, Upload } from "lucide-react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { fileUrl } from "@/lib/files";
+import { withType } from "@/features/company/setup/setup-data";
+import { fileUrl, uploadFile } from "@/lib/files";
 import { useI18n } from "@/lib/i18n";
 import type { MessageKey } from "@/lib/i18n/en";
 import { supabase } from "@/lib/supabase";
@@ -51,11 +52,40 @@ export function AssetPreview({ entry }: { entry: LibraryEntry }) {
 /**
  * One library entry: what it shows, its status and the company's decision (P8-T18/T33).
  * proposed → "OK, make it" / comment; uploaded → approve / ask for it again.
+ * P8-T38: the company can also upload its own picture or sound for an open entry; it is approved at once.
  */
 export function AssetCard({ entry }: { entry: LibraryEntry }) {
   const { t, locale } = useI18n();
-  const { can } = useWorkspace();
+  const { can, workspaceId } = useWorkspace();
   const qc = useQueryClient();
+  const input = useRef<HTMLInputElement>(null);
+  const sound = entry.kind === "music" || entry.kind === "voice";
+  const upload = useMutation({
+    mutationFn: async (picked: File) => {
+      if (!workspaceId) throw new Error("No company");
+      const stored = await uploadFile(withType(picked), {
+        workspaceId,
+        kind: sound ? "audio" : "image",
+        brandId: entry.brand_id,
+        code: entry.code,
+      });
+      const { error } = await supabase.rpc("brand_asset_upload_own", {
+        p_asset_id: entry.id,
+        p_file_id: stored.id,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success(t("library.uploadedOwn", { code: entry.code }));
+      void qc.invalidateQueries({ queryKey: ["brand-library"] });
+    },
+    onError: (e) => toast.error(friendlyError(e, locale)),
+    onSettled: () => {
+      if (input.current) input.current.value = "";
+    },
+  });
+  const canUpload =
+    can("edit") && (entry.status === "proposed" || entry.status === "to_make" || entry.status === "uploaded");
   const [commenting, setCommenting] = useState(false);
   const [showPrompt, setShowPrompt] = useState(false);
   const [note, setNote] = useState("");
@@ -126,6 +156,31 @@ export function AssetCard({ entry }: { entry: LibraryEntry }) {
           <span className="font-medium">{t("plan.yourComment")}: </span>
           {entry.comment}
         </p>
+      )}
+      {canUpload && (
+        <div>
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={upload.isPending}
+            onClick={() => input.current?.click()}
+            data-testid="asset-upload-own"
+          >
+            {upload.isPending ? <Loader2 className="animate-spin" /> : <Upload />}
+            {t(sound ? "library.uploadOwnSound" : "library.uploadOwn")}
+          </Button>
+          <input
+            ref={input}
+            type="file"
+            className="hidden"
+            accept={sound ? ".mp3,.wav,.m4a" : ".png,.jpg,.jpeg,.webp"}
+            data-testid="asset-upload-own-input"
+            onChange={(ev) => {
+              const f = ev.target.files?.[0];
+              if (f) upload.mutate(f);
+            }}
+          />
+        </div>
       )}
       {open && (
         <div className="flex flex-col gap-2">
