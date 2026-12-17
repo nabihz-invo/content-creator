@@ -84,29 +84,43 @@ export function CompanyPostPage() {
   if (!post.data) return <EmptyState message={t("company.post.notFound")} />;
   const p = post.data;
 
+  // Wide screens: the post fills the left side at screen height, and the name, steps, decision
+  // buttons and history sit in a column beside it, so nothing needs scrolling to decide.
+  // Narrow screens keep the stacked order: name and steps, the post, then the decision.
   return (
     <SlideNotesContext.Provider value={{ notes, setNote }}>
-      <div className="flex flex-col gap-5">
-        <Link
-          to="/"
-          className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <Back className="size-4" />
-          {t("company.posts.title")}
-        </Link>
-        <div className="flex flex-col gap-1">
-          <h1 className="text-xl font-semibold leading-snug" dir="auto">
-            {plainTitle(p.title)}
-          </h1>
-          {p.brands?.name && <div className="text-sm text-muted-foreground">{p.brands.name}</div>}
+      <div className="flex flex-col gap-6">
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(300px,360px)] lg:grid-rows-[auto_auto_1fr] lg:items-start lg:gap-x-8">
+          <div className="flex flex-col gap-4 lg:col-start-2 lg:row-start-1">
+            <Link
+              to="/"
+              className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+            >
+              <Back className="size-4" />
+              {t("company.posts.title")}
+            </Link>
+            <div className="flex flex-col gap-1">
+              <h1 className="text-xl font-semibold leading-snug" dir="auto">
+                {plainTitle(p.title)}
+              </h1>
+              {p.brands?.name && (
+                <div className="text-sm text-muted-foreground">{p.brands.name}</div>
+              )}
+            </div>
+            <StepTracker step={p.post_step} state={p.post_step_state} />
+          </div>
+          <div className="min-w-0 lg:col-start-1 lg:row-span-3 lg:row-start-1">
+            <StepContent post={p} />
+          </div>
+          <div className="lg:col-start-2 lg:row-start-2">
+            <StatusCard post={p} />
+          </div>
+          <div className="lg:col-start-2 lg:row-start-3">
+            <History projectId={p.id} />
+          </div>
         </div>
-        <StepTracker step={p.post_step} state={p.post_step_state} />
-        {/* P8-T36: what to look at first, then the decision buttons under it. */}
-        <StepContent post={p} />
-        <StatusCard post={p} />
         <DeliveredPanel projectId={p.id} />
         <PostVisuals projectId={p.id} />
-        <History projectId={p.id} />
       </div>
     </SlideNotesContext.Provider>
   );
@@ -284,6 +298,19 @@ function StepContent({ post }: { post: CompanyPost }) {
   const { role } = useWorkspace();
   const step = post.post_step;
   const showIdea = step === "idea" || step === "cancelled";
+  // The post itself needs no heading or box around it: it is shown straight on the page.
+  if (step === "post" || step === "ready")
+    return (
+      <PostFiles
+        projectId={post.id}
+        canNote={
+          step === "post" &&
+          post.post_step_state === "your_turn" &&
+          allowedDecisions(role, "post").includes("changes_requested") &&
+          post.post_revisions_left > 0
+        }
+      />
+    );
   return (
     <Card>
       <CardHeader>
@@ -296,17 +323,6 @@ function StepContent({ post }: { post: CompanyPost }) {
         {step === "plan" && <PlanSummary post={post} />}
         {step === "visuals" && (
           <p className="text-sm text-muted-foreground">{t("company.content.visualsSoon")}</p>
-        )}
-        {(step === "post" || step === "ready") && (
-          <PostFiles
-            projectId={post.id}
-            canNote={
-              step === "post" &&
-              post.post_step_state === "your_turn" &&
-              allowedDecisions(role, "post").includes("changes_requested") &&
-              post.post_revisions_left > 0
-            }
-          />
         )}
       </CardContent>
     </Card>
@@ -346,7 +362,7 @@ function PostFiles({ projectId, canNote = false }: { projectId: string; canNote?
   const Next = dir === "rtl" ? ArrowLeft : ArrowRight;
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-3">
+    <div className="mx-auto flex w-full flex-col items-center gap-3">
       {langs.length > 1 && (
         <div className="flex gap-1 rounded-[11px] bg-muted p-[3px]" role="tablist">
           {langs.map((l) => (
@@ -424,9 +440,11 @@ function PostFiles({ projectId, canNote = false }: { projectId: string; canNote?
 }
 
 /**
- * One page of the post at its own shape, as large as fits: the full width of the column, up to
- * 70% of the screen height. A reel also gets its player bar under the picture.
+ * One page of the post at its own shape, as large as fits: the full width of the column, up to the
+ * screen height left after the top bar, the section dock and the slide controls (never under
+ * 360px). A reel also gets its player bar under the picture.
  */
+const FRAME_MAX_H = "max(360px, 100dvh - 290px)";
 function PageFrame({ row }: { row: ImportedMediaRow }) {
   const w = row.width ?? 1080;
   const h = row.height ?? 1350;
@@ -444,7 +462,7 @@ function PageFrame({ row }: { row: ImportedMediaRow }) {
     <div
       ref={box}
       className="w-full"
-      style={{ maxWidth: `min(100%, calc((70vh - ${bar}px) * ${w} / ${h}))` }}
+      style={{ maxWidth: `min(100%, calc((${FRAME_MAX_H} - ${bar}px) * ${w} / ${h}))` }}
       data-testid="post-page"
     >
       <div

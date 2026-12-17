@@ -14,6 +14,21 @@ Template:
 
 ---
 
+## 2026-12-17 — P8-T15 fix: company Decline at the Post step; post page fills the screen — done
+- Agent/branch: claude session on main
+- Changes: migration `20261217100000_P8-T15_company_decline_post.sql`: the discard work moved to
+  `private.discard_post()` (no origin check); `discard_imported_post()` keeps its import-only rule and calls
+  it; `review_step()` calls it when a company declines at the Post step (it failed with "only imported
+  content can be discarded here" for posts with origin `company` / `month_plan`).
+  `supabase/tests/34_company_steps.test.sql` +3 checks (37). `CompanyPostPage.tsx`: no "The post" heading or
+  box; on wide screens the post fills the left at screen height and the name, steps, decision buttons and
+  history sit in a column beside it (no scrolling to approve); narrow screens stay stacked.
+- Verification: pgTAP on the hosted project in rolled-back transactions: 34 passes 37/37 with the fix and
+  fails with the reported error without it; 15, 16, 25 (discard) and 28 (isolation) pass. Migration pushed by
+  the owner; `private.discard_post` confirmed live. CRM typecheck, ESLint and Prettier pass; layout checked by
+  the owner on the dev server.
+- Notes / follow-ups: none.
+
 ## 2026-12-16 — P8-T38 Company uploads to its own library — in progress (waits for a browser check)
 - Agent/branch: claude session on main
 - Changes: migration `20261216160000_P8-T38_company_library_upload.sql`: `file_request_upload` also lets a
