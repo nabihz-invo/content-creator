@@ -33,6 +33,7 @@ posts/unscheduled/<ID>_<slug>/   no publish date yet (backlog EDU-xx, register p
 The workbook's "Content folder" column says `content/<YYYY-MM>/<ID>_<slug>/`: read the leading `content/` as `posts/`.
 
 ## Rules for every post
+0. Every post, caption and plan passes the `content-quality` skill first (brief, human copy without AI tells, honest claims, scorecard ≥ 22/25), for every brand.
 1. Two language versions (EN + AR), never mixed in one frame, slide or caption file. Levantine Arabic for Lebanon.
 2. Logo at the top; footer "A product by AIPHIN · www.stacko-lb.com". No CTA buttons, no "Concept / Prototype / demo" chips, no third-party app logos (full list: standing rules in `stacko-post-design`).
 3. Product visuals only from `assets/screens/` or the recreated app in the engine; never invent an interface, numbers, customers or quotes. The logo only from `assets/brand/`.

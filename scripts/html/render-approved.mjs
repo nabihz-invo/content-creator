@@ -2,7 +2,7 @@
 /**
  * Approved HTML posts → PNGs on this computer (P5-T25). Nothing is uploaded.
  *
- *   node --env-file=workers/.env scripts/html/render-approved.mjs [--only IDEA-054,IDEA-060] [--out DIR] [--force] [--scale 1]
+ *   node --env-file=workers/.env scripts/html/render-approved.mjs [--only IDEA-054,IDEA-060] [--out DIR] [--force] [--scale 2]
  *   node --env-file=workers/.env scripts/html/render-approved.mjs --project <post id> [--force]   (a company's post, P8-T26)
  *
  * Renders the pages exactly as they were approved in the CRM: each page is read from the database
@@ -80,7 +80,7 @@ const only =
     : null;
 const outRoot = typeof opt("out") === "string" ? opt("out") : null;
 const force = Boolean(opt("force"));
-const scale = Number(opt("scale") ?? 1);
+const scale = Number(opt("scale") ?? 2); // 2× by default: text at 1× looked pixelated (owner, 2026-12-16)
 
 const oneProject = typeof opt("project") === "string" ? opt("project") : null;
 const projects = oneProject

@@ -5,6 +5,9 @@ description: "Aiphin brand guide for the MENA AI agency (aiphin.me) and its dolp
 
 # Aiphin brand guide
 
+> **Content:** Aiphin's post copy, monthly plan, tone and QC come from the owner's blueprint `content/brands/aiphin/content-blueprint.md` (received 2026-12-15), checked with the `content-quality` skill. Where this guide's copy patterns differ from the blueprint, the blueprint wins. Proof points below may only be used exactly as worded and only where the post really needs them.
+
+
 Aiphin is an AI and automation agency for the MENA region, based in Beirut and working across Lebanon, the Gulf and remote markets. It is a sister agency to Invocom with its own brand and its own mascot: **Aiphin, the AI dolphin**. The name is AI + dolphin, said **AY-fin**; in Arabic it is written **أيفِن**.
 
 **Positioning:** *One team. Every expert.* Business consulting, customer support, operations automation, AI integrations, business diagnostics and CRM tools, all from one team that **builds what it recommends and stays to run it.**
@@ -142,6 +145,7 @@ All colors come from the character image, plus Signal (a deeper Glow that stays 
 | Abyss | `#0E2440` | Main text, "PHIN", dark backgrounds |
 | Signal | `#0895A6` | "AI" on light backgrounds, links, icons and small accents on white |
 | Glow | `#2EF2EE` | AI highlights, "AI" on dark, glowing lines and dots, dark-mode CTAs |
+| Sun | `#FEFF00` | Accent added by the owner 2026-12-15 so posts aren't all blue: highlight boxes, CTA buttons, one key word, icon squares. Navy text on it. On white/Foam use it as a fill or marker behind navy text, never as text colour |
 | Ocean | `#2F86B8` | Brand blue, hero backgrounds, buttons on light |
 | Dolphin | `#79C0DE` | Secondary blue, illustrations, charts |
 | Deep sea | `#2C5974` | Shadows, secondary dark, chart series |
@@ -155,6 +159,7 @@ All colors come from the character image, plus Signal (a deeper Glow that stays 
 
 **Rules**
 - Blue and navy carry the brand. Glow is the AI signal: use it for one thing per layout (a key word, a line, a button on dark), not everywhere.
+- Sun (yellow) is the warm counterweight to the blues: one or two touches per post (a highlight box, the CTA, a key word on dark). Never yellow text on white or Foam.
 - Never put Glow text on white or Foam, or Dolphin-blue text on Ocean: the contrast is too low.
 - Body text is Abyss on light and white on dark. Don't set long text in teal or cyan.
 - No orange, yellow or red in Aiphin work. Those were the colors of the dolphin's old equipment and they now read as off-brand.
@@ -228,6 +233,8 @@ Aiphin sounds like a senior consultant who also builds: **practical, plain-spoke
 
 - **Who speaks:** brand material uses "we" (the agency). Social posts and videos where the mascot appears can use Aiphin in the first person ("Hi, I'm Aiphin, your AI teammate").
 - **Avoid:** leverage, synergy, holistic, world-class, best-in-class, seamless, revolutionary, game-changer, and fear-based AI messaging ("AI will replace you").
+- **Arabic CTA for booking (owner, 2026-12-16):** "احجز موعد". Don't use "احجز تشخيص لشغلك".
+- **Post logo (owner, 2026-12-16):** social posts use the **wordmark only** at the top (`wordmark/aiphin-wordmark-primary.svg` on light, `-reversed.svg` on dark; Arabic `arabic/wordmark/aiphin-ar-wordmark-*`), never the horizontal lockup with the character. The mascot appears only as the picture itself.
 - **CTAs:** WhatsApp first ("Message us on WhatsApp", "Chat with Aiphin"), or the site's lines ("Start a project", "Tell us what's slowing you down"). The low-risk first step to offer is the business diagnostic.
 - **Patterns that work:** a contrast line ("We don't sell you a roadmap. We build it and run it."), a concrete before/after ("Leads at 9pm, replies at 9:01pm."), and a specific scene instead of an abstraction ("the quote out before lunch").
 

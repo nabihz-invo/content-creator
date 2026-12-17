@@ -47,6 +47,7 @@
       { "name": "Abyss", "hex": "#0E2440", "role": "Main text, PHIN, dark backgrounds" },
       { "name": "Signal", "hex": "#0895A6", "role": "AI on light backgrounds, links, icons, small accents on white" },
       { "name": "Glow", "hex": "#2EF2EE", "role": "AI signal, on dark only, one thing per layout" },
+      { "name": "Sun", "hex": "#FEFF00", "role": "Warm accent: highlight boxes, CTAs, one key word; navy text on it; never yellow text on white" },
       { "name": "Ocean", "hex": "#2F86B8", "role": "Brand blue, hero backgrounds, buttons on light" },
       { "name": "Dolphin", "hex": "#79C0DE", "role": "Secondary blue, illustrations, charts" },
       { "name": "Deep sea", "hex": "#2C5974", "role": "Shadows, secondary dark, chart series" },

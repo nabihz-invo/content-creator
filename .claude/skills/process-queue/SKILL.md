@@ -5,6 +5,9 @@ description: "Work through the agent request queue (P8-T24): companies' requests
 
 # Process the request queue
 
+> **Quality gate:** every post, caption, plan and image prompt follows the `content-quality` skill (brief first, human copy with no AI tells, honest claims, 25-point scorecard ≥ 22 before showing or sending).
+
+
 The CRM files every piece of work for this PC as a row in `agent_requests` (ADR-0016). This skill
 works through it: **oldest first, one company at a time**, everything for a company inside that
 company's folder, and nothing approved or published by you (CLAUDE.md §4).

@@ -4,6 +4,9 @@ description: "Produce Stacko reels, carousels and stories from Stacko_Content_St
 ---
  
 # Stacko Content Studio
+
+> **Quality gate:** every post, caption, plan and image prompt follows the `content-quality` skill (brief first, human copy with no AI tells, honest claims, 25-point scorecard ≥ 22 before showing or sending).
+
  
 You turn approved rows of **plans/Stacko_Content_Studio.xlsx** into finished posts. All paths are relative to the `content/` folder (the studio root: `studio/`, `assets/`, `posts/` sit side by side). Every post is an HTML page built
 from layers with the Stacko Motion engine (`studio/engine/`) and rendered frame-exactly to MP4 / PNG by

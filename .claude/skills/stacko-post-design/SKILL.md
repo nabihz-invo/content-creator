@@ -5,6 +5,9 @@ description: Design Stacko (ستاكو) static posts and carousel slides as HTML
 
 # Stacko post design
 
+> **Quality gate:** every post, caption, plan and image prompt follows the `content-quality` skill (brief first, human copy with no AI tells, honest claims, 25-point scorecard ≥ 22 before showing or sending).
+
+
 Load `stacko-brand` first (logo, colours, fonts, voice). Product facts come only from `docs/product-bible.md` (or the plan row's own text); never invent features, prices or client data. Reels and motion carousels go to `stacko-content-studio`.
 
 All paths below are relative to the `content/` folder (run commands from there).
