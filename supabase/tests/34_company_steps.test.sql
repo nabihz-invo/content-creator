@@ -1,7 +1,7 @@
 -- P8-T15: five company steps (Idea → Plan → Visuals → Post → Ready), company decisions, 3 rounds of changes.
 begin;
 \ir _helpers.sql
-select plan(34);
+select plan(37);
 
 select tests.create_user('cs-admin@example.com') as admin \gset
 select tests.create_user('cs-editor@example.com') as editor \gset
@@ -115,6 +115,21 @@ select is((select count(*)::int from agent_requests where project_id = :'p4' and
   'an internal company''s post changes stay on the owner''s list, not the queue (P8-T19)');
 select is((select source_metadata -> 'review' ->> 'status' from content_projects where id = :'p4'), 'changes_requested',
   'the existing post review is used');
+
+-- 5b. Decline a finished company post (origin 'company', not a content-plan import): the post stops and its files go
+select (create_project(:'ws', :'admin', jsonb_build_object('title', 'CS-02', 'original_idea', 'company idea',
+    'input_source', 'manual', 'brand_id', tests.default_brand(:'ws'), 'content_type', 'carousel',
+    'source_metadata', jsonb_build_object('origin', 'company')),
+    repeat('8', 64), false, 'company:test:CS-02', false) ->> 'project_id') as p5 \gset
+update workspaces set kind = 'customer' where id = :'ws'; -- a customer company's posts take finished files (P8-T19)
+select save_imported_media(:'p5', jsonb_build_array(jsonb_build_object('language', 'en', 'kind', 'carousel_slide',
+  'slide_index', 1, 'file_name', 'slide-01.png', 'storage_path', :'p5' || '/imported/en/s1.png', 'mime_type', 'image/png',
+  'file_size', 1000, 'width', 1080, 'height', 1350, 'checksum', repeat('c', 64))));
+select throws_ok(format($$select discard_imported_post(%L, %L, 'not for us')$$, :'admin', :'p5'), 'P0001',
+  'validation_failed: only imported content can be discarded here', 'the owner''s Discard still takes imported posts only');
+select review_step(:'editor', :'p5', 'post', 'declined');
+select is(pg_temp.step(:'p5'), 'cancelled/stopped', 'a company can decline its finished post');
+select is((select count(*)::int from imported_media where project_id = :'p5'), 0, 'the declined post''s files are removed');
 
 -- 6. Reading: members see the decisions of their company only
 select tests.as_user(:'viewer');
