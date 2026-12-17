@@ -21,3 +21,6 @@ Goal: add a new file in `references/style-packs/<name>.md` plus a library of mea
 
 ## Honesty rule
 Report which values were measured and which were estimated. Never claim frame-level analysis from links or page text alone.
+
+## Breaking down each reference (added Dec 2026)
+In step 3, describe every shot in the five aspects from `reference-video.md` (subject, subject motion, scene with overlays listed separately, framing, camera), write N/A where one doesn't apply, and tag its motion type (real video / animated still / designed motion / static). This keeps style packs comparable and makes the derived rules concrete.

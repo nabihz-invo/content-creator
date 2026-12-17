@@ -48,6 +48,7 @@ Turns a raw talking clip into a 9:16 edit: silence cut, word-timed captions, des
 - `references/style-packs/motion-graphics-reel.md`: seven measured sub-styles (gradient agency promo, clean explainer, podcast + overlays, logo reveal, dark SaaS promo, particle morph, phone intro), new scene types, and the cut-driven vs morph-driven pacing modes.
 - `references/style-packs/speaker-overlay-edit.md`: two measured speaker edits (concept inserts, two-tier captions, punch-ins); the closest reference for talking-head clips.
 - `references/training-new-styles.md`: how to add a new style pack from reference videos.
+- `references/reference-video.md`: "make one like this" from a reel/Short/TikTok: five-aspect shot breakdown, 2-3 differentiated concepts, sample first. Load whenever the user sends a reference video.
 
 ## Measured values policy
 

@@ -64,3 +64,11 @@ Short-form scene fixes
 - Keep a board organized by scene type (one-object, two-object, diagonal, UI, text...).
 - Break any reference into: assets -> effects (blur, desaturation, halftone, texture) -> intro animation (pop, fade, constant rotation, letter-by-letter).
 - Plan the edit by pairing each script segment with a board reference before building.
+
+## Motion easing (added Dec 2026)
+- Never animate text or UI with linear easing; it looks mechanical.
+- Entrances: ease-out (decelerate into place). Default `cubic-bezier(0.33, 1, 0.68, 1)` (easeOutCubic); snappier: `cubic-bezier(0.25, 1, 0.5, 1)` (easeOutQuart).
+- Exits: ease-in (accelerate away), `cubic-bezier(0.32, 0, 0.67, 0)`, and keep them shorter than entrances.
+- Moves and scale changes on screen: ease-in-out, `cubic-bezier(0.65, 0, 0.35, 1)`.
+- Typical durations: fade 0.3–0.5 s · slide/scale entrance 0.5–1.0 s · scale pop on short-form 0.2–0.3 s · kinetic word builds 1–2 s.
+- Text over busy footage: semi-transparent dark box (70–80%), a 2–4 px stroke, or a gradient behind the text area. Check contrast at least 4.5:1.

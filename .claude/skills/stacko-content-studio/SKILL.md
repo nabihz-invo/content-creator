@@ -166,6 +166,19 @@ keeping the variety flags OK (recipe ≠ last 4, hook type ≠ last 3, opener �
 Read `Reviewer comments`, fix only what is asked (plus anything that breaks a check), re-preview, re-render both versions,
 bump `Revision #`, and list the changes at the top of `notes.md`.
  
+## 10b. Craft checks (added Dec 2026)
+ 
+Lessons from OpenMontage's creative guides, fitted to the house rules above (house rules win on any conflict, e.g. transitions stay silent).
+* **Hook**: hook text on screen by 0.5 s and voice (if any) from frame 1. For product posts, "result first" works well: open on the finished outcome (calm map, stock count landing), then show how.
+* **Scene plan beats**: join them with *but / therefore*, never *and then*; one idea per beat. Write each beat as what is seen and heard ("count ticks 0 → 4,980"), not a mood ("satisfying moment").
+* **Voice-over length** (EN, ~180–200 wpm): 15 s ≈ 35–40 words, 30 s ≈ 70–80, 60 s ≈ 125–150. Arabic fits fewer words, so time the ElevenLabs take, don't count words.
+* **Reading time**: after a text animation ends, hold it at least 1 s per ~13 characters (Arabic lines need the same or more). Captions: 1–6 s per block, max 2 lines.
+* **Easing**: never linear on text or UI. Entrances ease-out (`cubic-bezier(0.33,1,0.68,1)`), exits ease-in and shorter, on-screen moves ease-in-out.
+* **After the key point**: hold 1–2 s of near-stillness so it lands; on reels, let the last frame lead back to the first for a clean loop.
+* **Sound**: UI sounds land about one frame before the visual they belong to. Music ducked ~18–20 dB under voice, instrumental only. For the mix targets and the AI-voice EQ chain (with an ffmpeg filter), see `viral-motion-editor/references/sound-design.md`.
+* **Export**: H.264, 8–15 Mbps, 48 kHz audio. Watch the final MP4 on a real phone, sound on and off.
+* **Reference reels**: when the owner sends a reel to copy the feel of, follow `viral-motion-editor/references/reference-video.md` (shot breakdown, 2–3 concepts that keep the pacing but change the angle, never a copy).
+ 
 ## 11. Never
  
 * Never mix English and Arabic in one frame, slide, end card or caption file.

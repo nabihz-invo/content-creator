@@ -46,3 +46,30 @@ How to check: render preview frames at the start/middle/end of every scene, view
 ## Revision protocol
 - User sends numbered notes with timecodes. Apply all, re-render, re-run QA, and reply with a one-line list of what changed per note.
 - After 2 rounds, ask "ready for sound design?" and lock picture.
+
+## Story and script craft (added Dec 2026, from OpenMontage's creative guides)
+- **Hook types**: contrarian ("Everyone counts stock wrong"), result first (show the finished outcome, then how), stakes ("This mistake costs you a container a month", real numbers only), question, mystery. Pick one per piece and vary across posts.
+- **Misconception first**: open with what the viewer thinks is true, then overturn it. Research (Muller, 2008) found this teaches better than just stating the right answer.
+- **But / therefore, never "and then"**: join beats with a turn ("…BUT the sheet is a week old, THEREFORE…"). Each beat should cause the next.
+- **One idea per beat.** Cut interesting extras that don't serve the main point; they lower recall.
+- **Narration and visuals together**: show the thing while it is said. Being a second or more off hurts understanding.
+- **Pause after the key insight**: hold 1–2 s with little motion so it lands (still within the 4 s visual-change rule).
+- **Loop ending**: on short pieces, make the last frame lead back into the first so a replay feels natural.
+- **Script length for short-form EN voice-over at ~180–200 wpm**: 15 s ≈ 35–40 words · 30 s ≈ 70–80 · 60 s ≈ 125–150. Arabic fits fewer words in the same time, so time the TTS take instead of counting words.
+- **Length vs completion** (rough industry figures, not our data): completion drops as length grows, and total watch time is what platforms reward. 15–30 s is the safe default; go to 45–60 s only if every beat earns its place.
+- When reading analytics: aim for ~70% still watching at 3 s, ~60% at 15 s, ~50% at 30 s. A drop at a specific second points to the beat to fix.
+
+## Caption timing (added Dec 2026)
+- Each caption block: at least 1 s on screen, at most ~6 s; leave a 2-frame gap between blocks.
+- After an animation finishes, hold text at least 1 s per ~13 characters so it can be read.
+- Max 2 lines per block.
+
+## Cutting talking heads (added Dec 2026)
+- Cut at word boundaries only. Cut fillers, false starts (keep the final take) and repeated points.
+- Keep natural breath pauses (0.3–0.8 s) and intentional emphasis pauses; trimming them all makes speech sound robotic. Dead air over ~1.5 s gets trimmed to ~0.5 s.
+- J-cut (next audio starts ~0.5 s before the picture cut) and L-cut (audio runs ~0.5 s past it) smooth topic changes; use hard cuts for big topic jumps.
+- When jump-cutting the same shot, add a small punch-in (1.0 → ~1.05 scale) to hide the edit.
+
+## Export and final check (added Dec 2026)
+- MP4, H.264 High, 8–15 Mbps (below ~5 Mbps platforms re-compress visibly), audio 48 kHz.
+- Watch the final render on a real phone, at phone size, with sound on and off, before calling it done.
