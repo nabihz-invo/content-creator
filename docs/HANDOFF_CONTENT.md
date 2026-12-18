@@ -57,6 +57,7 @@ node content/studio/post/render.mjs content/posts/2026-11/IDEA-046_empty-spot-co
 - Work on `main`. `git pull --rebase` before starting; commit and push when each batch is done.
 - Split the work by batch so both PCs never build the same post. Before building, check the post has no folder in `content/posts/` after a pull, and no finished files in the CRM.
 - Workbooks (`.xlsx`) cannot be merged. Only one PC edits a given workbook between pushes.
+- Company posts (`content/clients/<company>/…`) are not in git, so a post built on the other PC has no source here. Before changing one, pull its current pages from the CRM: `node --env-file=workers/.env scripts/html/pull-post.mjs --project <post id>`. It writes `source/` into the folder the post was published from (pictures from R2, brand files from the kit) and checks each page against the CRM; publishing it unchanged changes nothing. Pull again on the other PC before editing there, since its copy is now older.
 - Run the CRM pipeline (`scripts/pipeline.ps1`) on one PC at a time. Its creatives repo (`.creatives.git/`) is local to the PC.
 - Only the owner runs `npx supabase db push --linked` and function deploys. Docker doesn't work on the first PC, so pgTAP runs on the hosted DB inside a rolled-back transaction.
 

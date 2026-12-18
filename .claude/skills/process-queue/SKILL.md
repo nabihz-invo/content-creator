@@ -121,7 +121,10 @@ and the same without `--dry-run`. Finish with `{"pages": n}` and a note.
 - `asset` (a comment on a proposed library entry: `asset_id`, `code`, `note`): rewrite that entry's
   prompt as asked: `prompts.json` with `"code"` set, `library.mjs propose <id> --file …`, then `done`.
 - a post (`target: post`, the company's "request changes": `note` with the general comment and
-  "Slide N (EN): …" lines per slide): change the files in the post folder as the comments ask, publish again with
+  "Slide N (EN): …" lines per slide). If the post's `source/` isn't on this PC (it was built on the
+  other one), pull it first: `node --env-file=workers/.env scripts/html/pull-post.mjs --project <post id>`
+  (it uses the folder the post was published from and checks every page against the CRM). Then
+  change the files in the post folder as the comments ask, publish again with
   `publish-html.mjs --project … --dir …` (the review starts over), then `done` with a note listing
   the changes.
 

@@ -14,6 +14,21 @@ Template:
 
 ---
 
+## 2026-12-18 — P8-T24 follow-up: pull a company post's pages back to source — done
+- Agent/branch: claude session on main
+- Changes: `scripts/html/pull-post.mjs` (the reverse of `publish-html --project`): writes a post's stored
+  pages back to `source/` in the folder they were published from (or `--dir`), the post's own CSS next to
+  them, its pictures from the company's R2 folder (checksum-checked) and brand files mapped back to the kit
+  under `content/brands/`; captions/hashtags when missing. Company folder guard (D11), only that company's
+  files, never overwrites `source/` without `--force`; reels not supported. Documented in
+  `docs/HANDOFF_CONTENT.md` §4 and the `process-queue` skill (revise a post).
+- Verification: pulled post 05 (2 pages) and the 14-page carousel 02: every page re-bundles identical to
+  the CRM page; the pulled 05 matches the source rebuilt by hand on 2026-12-17; publish-html dry run on
+  the pulled folder: 0 pages uploaded (no-op), and a different folder prints the "review starts over"
+  note. `--force` and outside-company guards refuse as expected. ESLint and Prettier pass.
+- Notes / follow-ups: posts 05, 20 and 28 were revised on this PC on 2026-12-17; the other PC should pull
+  them before editing.
+
 ## 2026-12-17 — P8-T15 fix: company Decline at the Post step; post page fills the screen — done
 - Agent/branch: claude session on main
 - Changes: migration `20261217100000_P8-T15_company_decline_post.sql`: the discard work moved to
