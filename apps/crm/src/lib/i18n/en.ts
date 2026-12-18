@@ -818,6 +818,7 @@ export const en = {
   "visuals.search": "Search code, title, use, posts, prompt…",
   "visuals.status": "Status",
   "visuals.allStatuses": "All statuses",
+  "visuals.unfinished": "Not finished yet ({n})",
   "visuals.empty":
     "Nothing matches. Add a new entry with its prompt, then upload the image once it is generated.",
   "visuals.noImage": "Prompt only",

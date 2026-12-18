@@ -41,6 +41,9 @@ type Entry = LibraryItem & { files: LibraryFile[] };
 
 const KINDS: LibraryKind[] = ["background", "graphic", "post_image"];
 const STATUSES: LibraryStatus[] = ["to_generate", "generated", "approved", "ready", "retired"];
+/** Entries that still need work: no picture yet, or a picture waiting to be checked. */
+const UNFINISHED: LibraryStatus[] = ["to_generate", "generated"];
+type StatusFilter = LibraryStatus | "all" | "unfinished";
 const PREFIX: Record<LibraryKind, string> = { background: "BG", graphic: "GFX", post_image: "PI" };
 // Post images also take scene (SC), concept (OB), seasonal (SE), device frame (UI) and presenter (PR) codes (P5-T22).
 const PREFIXES: Record<LibraryKind, string[]> = {
@@ -100,7 +103,7 @@ export function VisualLibraryPage() {
   const brandId = brandPick || brands.data?.[0]?.id;
   const lib = useLibrary(brandId);
   const [kind, setKind] = useState<LibraryKind | "all">("all");
-  const [status, setStatus] = useState<LibraryStatus | "all">("all");
+  const [status, setStatus] = useState<StatusFilter>("all");
   const [search, setSearch] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
   const [form, setForm] = useState<{ entry?: Entry } | null>(null);
@@ -110,13 +113,17 @@ export function VisualLibraryPage() {
   const rows = all.filter(
     (e) =>
       (kind === "all" || e.kind === kind) &&
-      (status === "all" || e.status === status) &&
+      (status === "all" ||
+        (status === "unfinished" ? UNFINISHED.includes(e.status) : e.status === status)) &&
       (!q ||
         [e.code, e.title, e.collection, e.use_for, e.when_to_use, e.fits_posts, e.prompt]
           .filter(Boolean)
           .some((v) => v!.toLowerCase().includes(q))),
   );
   const count = (k: LibraryKind | "all") => all.filter((e) => k === "all" || e.kind === k).length;
+  const unfinished = all.filter(
+    (e) => (kind === "all" || e.kind === kind) && UNFINISHED.includes(e.status),
+  ).length;
   // Thumbnails: the first final image of each entry in view.
   const thumbs = rows.flatMap((e) => {
     const f = e.files.find((x) => x.metadata.variant !== "raw" && isImage(x)) ?? e.files[0];
@@ -166,9 +173,10 @@ export function VisualLibraryPage() {
           <NativeSelect
             aria-label={t("visuals.status")}
             value={status}
-            onChange={(e) => setStatus(e.target.value as LibraryStatus | "all")}
+            onChange={(e) => setStatus(e.target.value as StatusFilter)}
           >
             <option value="all">{t("visuals.allStatuses")}</option>
+            <option value="unfinished">{t("visuals.unfinished", { n: unfinished })}</option>
             {STATUSES.map((s) => (
               <option key={s} value={s}>
                 {t(`visuals.status.${s}`)}

@@ -801,6 +801,7 @@ export const ar: Record<MessageKey, string> = {
   "visuals.search": "ابحث بالرمز أو العنوان أو الاستخدام أو المنشورات أو البرومبت…",
   "visuals.status": "الحالة",
   "visuals.allStatuses": "كل الحالات",
+  "visuals.unfinished": "غير جاهزة بعد ({n})",
   "visuals.empty": "لا نتائج. أضف عنصراً جديداً مع البرومبت، ثم ارفع الصورة بعد توليدها.",
   "visuals.noImage": "برومبت فقط",
   "visuals.kind.all": "الكل",
